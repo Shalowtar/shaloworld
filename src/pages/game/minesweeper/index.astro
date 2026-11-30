@@ -36,11 +36,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <h1>扫墨</h1>
 
       <p class="standfirst">
-        第一格不会踩雷。左键翻开，右键插旗；数字周围的旗子插够数，再左键这个数字格，就能一次翻开周围。
+        第一格不会踩到墨。左键翻开，右键插旗；数字周围的旗子插够数，再左键这个数字格，就能一次翻开周围。
       </p>
 
       <div class="article-meta">
-        <span id="level-meta">9 × 9 · 10 雷</span>
+        <span id="level-meta">9 × 9 · 10 墨</span>
         <span>左键翻开 / 右键插旗</span>
       </div>
     </section>
@@ -49,22 +49,22 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <div class="level-bar" role="group" aria-label="选择难度">
         <button class="level-btn" data-level="easy" type="button" aria-pressed="true">
           <span class="level-name">简单</span>
-          <span class="level-detail">9 × 9 · 10 雷</span>
+          <span class="level-detail">9 × 9 · 10 墨</span>
         </button>
         <button class="level-btn" data-level="medium" type="button" aria-pressed="false">
           <span class="level-name">中等</span>
-          <span class="level-detail">16 × 16 · 40 雷</span>
+          <span class="level-detail">16 × 16 · 40 墨</span>
         </button>
         <button class="level-btn" data-level="hard" type="button" aria-pressed="false">
           <span class="level-name">困难</span>
-          <span class="level-detail">30 × 16 · 99 雷</span>
+          <span class="level-detail">30 × 16 · 99 墨</span>
         </button>
       </div>
 
       <div class="mine-hud">
         <div class="mine-stats" aria-label="游戏状态">
           <div class="stat">
-            <span>剩余雷</span>
+            <span>剩余墨</span>
             <strong id="mine-count">010</strong>
           </div>
           <div class="stat">
@@ -414,9 +414,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 <script is:inline>
   (function () {
     const LEVELS = {
-      easy: { rows: 9, cols: 9, mines: 10, meta: '9 × 9 · 10 雷' },
-      medium: { rows: 16, cols: 16, mines: 40, meta: '16 × 16 · 40 雷' },
-      hard: { rows: 16, cols: 30, mines: 99, meta: '30 × 16 · 99 雷' }
+      easy: { rows: 9, cols: 9, mines: 10, meta: '9 × 9 · 10 墨' },
+      medium: { rows: 16, cols: 16, mines: 40, meta: '16 × 16 · 40 墨' },
+      hard: { rows: 16, cols: 30, mines: 99, meta: '30 × 16 · 99 墨' }
     };
     const BEST_KEY = 'shaloworld.minesweeper.best.v1';
     const LEVEL_KEY = 'shaloworld.minesweeper.level.v1';
@@ -597,8 +597,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
     function cellLabel(cell) {
       if (cell.revealed) {
-        if (cell.mine) return '地雷';
-        return cell.adj > 0 ? cell.adj + ' 颗雷' : '空白格';
+        if (cell.mine) return '墨';
+        return cell.adj > 0 ? cell.adj + ' 颗墨' : '空白格';
       }
       if (cell.flagged) return '已插旗';
       return '未翻开';
@@ -621,7 +621,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
           className += ' is-mine';
           if (index === exploded) className += ' is-exploded';
           mark = MINE_MARK;
-          label = '地雷';
+          label = '墨';
         } else if (cell.adj > 0) {
           className += ' num-' + cell.adj;
           text = String(cell.adj);
@@ -636,11 +636,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       } else if (state === 'lost' && cell.mine) {
         className += ' is-mine';
         mark = MINE_MARK;
-        label = '地雷';
+        label = '墨';
       } else if (state === 'won' && cell.mine) {
         className += ' is-flagged';
         mark = FLAG_MARK;
-        label = '地雷';
+        label = '墨';
       }
 
       el.className = className;
@@ -649,7 +649,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       } else {
         el.textContent = text;
       }
-      if (state === 'won' && cell.mine) label = '地雷';
+      if (state === 'won' && cell.mine) label = '墨';
       el.setAttribute('aria-label', '第' + row + '行第' + col + '列，' + label);
     }
 
@@ -723,7 +723,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       state = 'lost';
       exploded = index;
       stopTimer();
-      setStatus('踩雷了。点「重开」再来一局。');
+      setStatus('踩错墨了。点「重开」再来一局。');
       updateBoard();
     }
 
@@ -835,7 +835,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         generated = true;
         state = 'playing';
         startTimer();
-        setStatus('雷已经埋好。左键继续翻，右键插旗。');
+        setStatus('墨已经埋好。左键继续翻，右键插旗。');
       }
 
       revealFrom(index);
