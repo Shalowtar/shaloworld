@@ -34,7 +34,7 @@ export const GAMES: Game[] = [
     name: '贪吃的小朱',
     category: '休闲',
     summary: '小朱贪吃小墨，吃得越多身子越长、颜色越深，最深也只到偏暗的朱色。三档难度，可选散石或石阵。',
-    tags: ['休闲', '贪吃蛇'],
+    tags: ['休闲'],
     status: '可游玩',
     cover: '/images/games/xzcxm.svg',
     href: '/game/xzcxm/',
