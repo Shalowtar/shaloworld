@@ -3,7 +3,7 @@ import Breadcrumb from '../../../components/Breadcrumb.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="扫雷" description="三档难度的扫雷：左键翻开，右键插旗；数字周围的旗子插够数，左键数字格可以一次翻开周围。">
+<BaseLayout title="扫墨" description="三档难度的扫墨：左键翻开，右键插旗；数字周围的旗子插够数，左键数字格可以一次翻开周围。">
   <div class="wrap mine-page">
     <svg class="ink-defs" width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
@@ -24,13 +24,13 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     </svg>
 
     <section class="article-top">
-      <Breadcrumb segments={[{ label: 'game', href: '/game/' }, { label: 'minesweeper' }]} />
+      <Breadcrumb segments={[{ label: 'game', href: '/game/' }, { label: '扫墨' }]} />
 
       <div class="article-badges">
         <span class="badge">解谜</span>
       </div>
 
-      <h1>扫雷</h1>
+      <h1>扫墨</h1>
 
       <p class="standfirst">
         第一格不会踩雷。左键翻开，右键插旗；数字周围的旗子插够数，再左键这个数字格，就能一次翻开周围。
@@ -42,7 +42,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       </div>
     </section>
 
-    <section class="mine-shell" id="mine-shell" data-state="ready" aria-label="扫雷游戏">
+    <section class="mine-shell" id="mine-shell" data-state="ready" aria-label="扫墨游戏">
       <div class="level-bar" role="group" aria-label="选择难度">
         <button class="level-btn" data-level="easy" type="button" aria-pressed="true">
           <span class="level-name">简单</span>
@@ -87,7 +87,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <p class="pan-hint">棋盘较宽，可以左右滑动查看。</p>
 
       <div class="board-wrap" id="board-wrap">
-        <div class="game-board" id="mine-board" role="grid" aria-label="扫雷棋盘"></div>
+        <div class="game-board" id="mine-board" role="grid" aria-label="扫墨棋盘"></div>
       </div>
 
       <p class="mine-help">
