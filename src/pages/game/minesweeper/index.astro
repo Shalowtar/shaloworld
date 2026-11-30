@@ -66,7 +66,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         点开第一格开始。左键翻开，右键插旗。
       </p>
 
-      <p class="pan-hint">困难棋盘较宽，可以左右滑动查看。</p>
+      <p class="pan-hint">棋盘较宽，可以左右滑动查看。</p>
 
       <div class="board-wrap" id="board-wrap">
         <div class="game-board" id="mine-board" role="grid" aria-label="扫雷棋盘"></div>
@@ -253,14 +253,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     color: var(--accent);
   }
 
-  .mine-shell[data-level='hard'] .pan-hint {
+  .pan-hint.is-visible {
     display: block;
-  }
-
-  @media (min-width: 680px) {
-    .mine-shell[data-level='hard'] .pan-hint {
-      display: none;
-    }
   }
 
   .mine-help {
@@ -425,6 +419,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     const flagBtn = document.getElementById('flag-mode');
     const resetBtn = document.getElementById('reset');
     const levelButtons = Array.from(document.querySelectorAll('.level-btn'));
+    const panHint = document.querySelector('.pan-hint');
 
     const FLAG_MARK = `
       <svg class="cell-mark cell-mark--flag" viewBox="0 0 24 24" style="width:72%;height:72%;display:block;pointer-events:none" aria-hidden="true" focusable="false">
@@ -535,6 +530,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       const raw = Math.floor(usable / cols);
       const cell = Math.max(18, Math.min(36, raw));
       board.style.setProperty('--cell', cell + 'px');
+      panHint.classList.toggle('is-visible', boardWrap.scrollWidth > boardWrap.clientWidth + 1);
     }
 
     function indexOf(row, col) {
@@ -639,6 +635,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       } else {
         el.textContent = text;
       }
+      if (state === 'won' && cell.mine) label = '地雷';
       el.setAttribute('aria-label', '第' + row + '行第' + col + '列，' + label);
     }
 
@@ -693,6 +690,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         cells.push({ mine: false, adj: 0, revealed: false, flagged: false });
       }
       buildBoard();
+      boardWrap.scrollLeft = 0;
       updateHud();
       updateLevelUi();
       setStatus('点开第一格开始。左键翻开，右键插旗。');
@@ -727,6 +725,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       state = 'won';
       stopTimer();
       recordBest();
+      for (let i = 0; i < cells.length; i += 1) {
+        if (cells[i].mine) cells[i].flagged = true;
+      }
+      flags = mineTotal;
       setStatus('清完了，用时 ' + formatTime(elapsed) + '。');
       updateHud();
       updateBoard();
