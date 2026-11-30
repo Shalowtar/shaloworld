@@ -3,7 +3,7 @@ import Breadcrumb from '../../../components/Breadcrumb.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="贪吃的小朱" description="小朱偷吃小小墨，偷得越多颜色越深。经典模式，三档难度，可选障碍。">
+<BaseLayout title="贪吃的小朱" description="小朱偷吃小小墨，偷得越多颜色越深。三档难度，可选障碍。">
   <div class="wrap xz-page">
     <section class="article-top">
       <Breadcrumb segments={[{ label: 'game', href: '/game/' }, { label: '贪吃的小朱' }]} />
@@ -19,7 +19,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       </p>
 
       <div class="article-meta">
-        <span id="xz-meta">经典 · 21 × 21 · 中等</span>
+        <span id="xz-meta">小朱偷吃小小墨 · 21 × 21 · 中等</span>
         <span>方向键 / WASD / 滑动</span>
       </div>
     </section>
@@ -27,8 +27,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     <section class="xz-shell" id="xz-shell" data-phase="ready" aria-label="贪吃的小朱">
       <div class="mode-bar" role="group" aria-label="玩法模式">
         <button class="mode-tab" type="button" data-mode="classic" aria-pressed="true">
-          <span class="mode-tab-name">经典</span>
-          <span class="mode-tab-note">吃墨长身</span>
+          <span class="mode-tab-name">小朱偷吃小小墨</span>
+          <span class="mode-tab-note">小朱有点饿了吗</span>
         </button>
         <button class="mode-tab" type="button" data-mode="paint" aria-pressed="false" disabled>
           <span class="mode-tab-name">涂地</span>
@@ -450,6 +450,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       padding: 8px 9px;
     }
 
+    .mode-tab-name {
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+    }
+
     .mode-tab-note {
       font-size: 0.52rem;
     }
@@ -725,7 +730,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       scoreEl.textContent = pad(score);
       lengthEl.textContent = pad(snake.length);
       bestEl.textContent = best ? pad(best) : '--';
-      metaEl.textContent = '经典 · ' + GRID + ' × ' + GRID + ' · ' + DIFFICULTY[cfg.difficulty].label;
+      metaEl.textContent = '小朱偷吃小小墨 · ' + GRID + ' × ' + GRID + ' · ' + DIFFICULTY[cfg.difficulty].label;
     }
 
     function setStatus(text) {
