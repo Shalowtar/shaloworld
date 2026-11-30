@@ -15,7 +15,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <h1>贪吃的小朱</h1>
 
       <p class="standfirst">
-        小朱爱吃墨。每吃一颗小墨，身子长一截，颜色也深一层；转过弯时笔锋会自己圆过去，尾巴越拖越淡。撞到自己不要紧，墨叠墨而已——只有纸边和石头会让它散开。
+        小朱爱吃墨。每吃一颗小墨，身子长一截，颜色也深一层；转过弯时笔锋会自己圆过去，尾巴越拖越淡。走到纸边不会散，它会从对面那头钻出来；撞到自己也不要紧，墨叠墨而已——只有石头会让它躺平。
       </p>
 
       <div class="article-meta">
@@ -114,7 +114,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
       <p class="xz-help">
         方向键或 WASD 转向，手机上直接滑动；空格暂停，R 重开。
-        <span class="help-note">撞到自己不算输，墨叠在墨上会沉一点；碰到纸边或石头，小朱会散成一团墨。</span>
+        <span class="help-note">纸边是通的，走到边上会从对面出来，两头都不算撞；撞到自己也不算输，墨叠在墨上会沉一点。只有石头会让小朱散成一团墨。</span>
         <span class="help-note">吃到的小墨越多，小朱越深，但最深只到偏暗的朱色，不会真变成墨。</span>
         <span class="help-note">换难度或换障碍会直接开新的一局；最高分按难度分别记。</span>
       </p>
@@ -776,7 +776,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var head = snake[0];
       var next = { x: head.x + dir.x, y: head.y + dir.y };
 
-      if (!inBounds(next)) return die('撞到了纸边');
+      // 纸边不封口：走出去就从对面那头出来
+      next.x = (next.x + GRID) % GRID;
+      next.y = (next.y + GRID) % GRID;
       var set = stoneSet();
       if (set[keyOf(next)]) return die('撞上了石头');
 
@@ -969,6 +971,28 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       return out;
     }
 
+    // 穿墙那一格的首尾在纸面上隔着整张画，不能连成一条横贯的线，所以按"断格"切成几截
+    function snakeRuns() {
+      var runs = [];
+      var cur = [];
+      var start = 0;
+      for (var i = 0; i < snake.length; i++) {
+        if (i > 0) {
+          var prev = snake[i - 1];
+          var now = snake[i];
+          if (Math.abs(now.x - prev.x) > 1 || Math.abs(now.y - prev.y) > 1) {
+            runs.push({ pts: cur, i0: start, i1: i - 1 });
+            cur = [];
+            start = i;
+          }
+        }
+        var o = cellOrigin(snake[i]);
+        cur.push({ x: o.x + cell / 2, y: o.y + cell / 2 });
+      }
+      if (cur.length) runs.push({ pts: cur, i0: start, i1: snake.length - 1 });
+      return runs;
+    }
+
     function drawInkRibbon(points, color, opts) {
       var n = points.length;
       if (n < 2) return;
@@ -976,13 +1000,16 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var alphaBase = opts.alpha == null ? 0.9 : opts.alpha;
       var grow = opts.grow || 0;
       var fadePower = opts.fade == null ? 1.3 : opts.fade;
+      // u 是"从头到尾"的进度，被切成几截时各截只占其中一段，深浅才接得上
+      var u0 = opts.u0 == null ? 0 : opts.u0;
+      var u1 = opts.u1 == null ? 1 : opts.u1;
       // 用平头笔触首尾相接，避免每个接点叠出深色横纹
       ctx.lineCap = 'butt';
       ctx.lineJoin = 'round';
 
       // 从尾画到头，头压在尾巴上面
       for (var i = n - 1; i >= 1; i--) {
-        var u = i / (n - 1); // 1 是尾
+        var u = u0 + (u1 - u0) * (i / (n - 1));
         var fade = Math.pow(1 - u, fadePower);
         var w = widthBase * (1 + grow) * (0.4 + 0.6 * fade);
         var a = alphaBase * (0.2 + 0.8 * fade);
@@ -999,7 +1026,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var bleed = opts.bleed == null ? 0.22 : opts.bleed;
       if (bleed > 0) {
         for (var j = n - 1; j >= 1; j--) {
-          var uj = j / (n - 1);
+          var uj = u0 + (u1 - u0) * (j / (n - 1));
           var fj = Math.pow(1 - uj, fadePower);
           ctx.strokeStyle = rgba(color, alphaBase * fj * bleed);
           ctx.lineWidth = widthBase * (1 + grow) * (0.4 + 0.6 * fj) * 1.35;
@@ -1012,11 +1039,23 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     }
 
     function drawSnake() {
-      var pts = smoothPoints(snakePoints(), 2);
       var color = zhuColor();
-      drawInkRibbon(pts, color, { width: 1.02, alpha: 0.9, fade: 1.28, bleed: 0.2 });
-      drawHead(pts[0], color, 0, 1);
-      drawEyes(pts[0]);
+      var runs = snakeRuns();
+      var total = Math.max(1, snake.length - 1);
+      for (var r = 0; r < runs.length; r++) {
+        var pts = smoothPoints(runs[r].pts, 2);
+        drawInkRibbon(pts, color, {
+          width: 1.02,
+          alpha: 0.9,
+          fade: 1.28,
+          bleed: 0.2,
+          u0: runs[r].i0 / total,
+          u1: runs[r].i1 / total,
+        });
+      }
+      var headPts = smoothPoints(runs[0].pts, 2);
+      drawHead(headPts[0], color, 0, 1);
+      drawEyes(headPts[0]);
     }
 
     function drawHead(head, color, grow, alphaMul) {
@@ -1058,12 +1097,20 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     /* ---------- 溃散 ---------- */
 
     function buildDeath() {
-      var pts = smoothPoints(snakePoints(), 2);
+      var total = Math.max(1, snake.length - 1);
+      var runs = [];
+      var all = [];
+      var src = snakeRuns();
+      for (var r = 0; r < src.length; r++) {
+        var s = smoothPoints(src[r].pts, 2);
+        runs.push({ pts: s, u0: src[r].i0 / total, u1: src[r].i1 / total });
+        all = all.concat(s);
+      }
       var drops = [];
       var count = 26;
       for (var i = 0; i < count; i++) {
-        var idx = Math.min(pts.length - 1, Math.floor(Math.random() * pts.length));
-        var base = pts[idx];
+        var idx = Math.min(all.length - 1, Math.floor(Math.random() * all.length));
+        var base = all[idx];
         var ang = Math.random() * Math.PI * 2;
         var speed = cell * (0.9 + Math.random() * 2.4);
         drops.push({
@@ -1076,7 +1123,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
           delay: Math.random() * 0.3,
         });
       }
-      return { t0: (window.performance && performance.now) ? performance.now() : Date.now(), points: pts, drops: drops, color: zhuColor() };
+      return { t0: (window.performance && performance.now) ? performance.now() : Date.now(), runs: runs, head: all[0], drops: drops, color: zhuColor() };
     }
 
     function drawDeath(ts) {
@@ -1085,23 +1132,31 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var p = Math.max(0, Math.min(1, (now - death.t0) / DIE_MS));
       var color = death.color;
 
-      // 身子一边化开一边淡下去
-      drawInkRibbon(death.points, color, {
-        width: 1.02,
-        alpha: 0.85 * Math.pow(1 - p, 2.4),
-        fade: 1.28,
-        grow: 0.15 + p * 3,
-        bleed: 0.25 + p * 1.2,
-      });
-      // 纸上再晕一层很淡的水痕
-      drawInkRibbon(death.points, color, {
-        width: 1.02,
-        alpha: 0.13 * Math.pow(1 - p, 2),
-        fade: 1.0,
-        grow: 0.5 + p * 5,
-        bleed: 0,
-      });
-      drawHead(death.points[0], color, p * 0.85, Math.pow(1 - p, 2));
+      for (var k = 0; k < death.runs.length; k++) {
+        var run = death.runs[k];
+        var seg = { u0: run.u0, u1: run.u1 };
+        // 身子一边化开一边淡下去
+        drawInkRibbon(run.pts, color, {
+          width: 1.02,
+          alpha: 0.85 * Math.pow(1 - p, 2.4),
+          fade: 1.28,
+          grow: 0.15 + p * 3,
+          bleed: 0.25 + p * 1.2,
+          u0: seg.u0,
+          u1: seg.u1,
+        });
+        // 纸上再晕一层很淡的水痕
+        drawInkRibbon(run.pts, color, {
+          width: 1.02,
+          alpha: 0.13 * Math.pow(1 - p, 2),
+          fade: 1.0,
+          grow: 0.5 + p * 5,
+          bleed: 0,
+          u0: seg.u0,
+          u1: seg.u1,
+        });
+      }
+      drawHead(death.head, color, p * 0.85, Math.pow(1 - p, 2));
 
       // 溅出去的墨点
       for (var i = 0; i < death.drops.length; i++) {
@@ -1171,7 +1226,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (phase === 'ready' || phase === 'dead' || phase === 'won') {
         resetGame();
         setPhase('playing');
-        setStatus('吃小墨。只要避开纸边和石头，撞到自己不算数。');
+        setStatus('吃小墨。纸边是通的，走出去会从对面回来；避开石头就好。');
       } else if (phase === 'paused') {
         setPhase('playing');
         setStatus('接着吃。');
