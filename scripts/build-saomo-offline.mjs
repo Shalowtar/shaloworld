@@ -97,10 +97,6 @@ let html = await fs.readFile(pagePath, 'utf8');
 html = html.replace(/<link\b[^>]*rel=["']preload["'][^>]*as=["']font["'][^>]*>/g, '');
 html = await inlineStylesheets(html);
 html = await inlineImages(html);
-html = html.replace(
-  /<span class="mode-note"[^>]*>离线：.*?<\/span>/,
-  '<span class="mode-note">离线单文件：已内置样式和全部字体，复制到其他浏览器也能直接打开。</span>'
-);
 
 const iconMatch = html.match(/<link\b[^>]*rel=["']icon["'][^>]*>/);
 if (iconMatch) {
