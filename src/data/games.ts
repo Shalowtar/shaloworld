@@ -23,7 +23,7 @@ export const GAMES: Game[] = [
     slug: 'minesweeper',
     name: '扫墨',
     category: '益智',
-    summary: '扫墨游戏，左键踩，右键倒朱墨，别踩错墨了',
+    summary: '扫墨游戏，左键踩，右键倒朱墨，别踩错墨了。墨水可能没那么多，有时候写的字还会脱色。',
     tags: ['益智'],
     status: '可游玩',
     cover: '/images/games/minesweeper.svg',
