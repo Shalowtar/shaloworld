@@ -117,7 +117,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         方向键或 WASD 转向，手机上直接滑动；空格暂停，R 重开。
         <span class="help-note">纸边是通的，走到边上会从对面出来，两头都不算撞；撞到自己也不算输，墨叠在墨上会沉一点。只有石头会让小朱散成一团墨。</span>
         <span class="help-note">偷吃到的小小墨越多，小朱越深，但最深只到偏暗的朱色，不会真变成墨。</span>
-        <span class="help-note">偷吃满 30 个会撑到：小朱在原地盘成一个九宫格消化 2 秒，颜色回到最初的朱色，身子缩回一截（还是比开局长），之后它就一边吃一边哼曲，头上飘音符。</span>
+        <span class="help-note">偷吃满 30 个会撑到：小朱原地慢慢盘成一个九宫格消化几秒，颜色回到最初的朱色，身子缩回一截（还是比开局长），之后它就一边吃一边哼曲，头上飘音符。</span>
         <span class="help-note">换难度或换障碍会直接开新的一局；最高分按难度分别记。</span>
       </p>
     </section>
@@ -365,7 +365,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     box-shadow: inset 0 0 0 1px rgba(255, 253, 246, 0.5);
   }
 
-  /* 吃撑时冒出来的小纸条 */
+  /* 吃撑时从头旁边冒出来的小纸条 */
   .xz-toast {
     position: absolute;
     top: 20px;
@@ -380,16 +380,16 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     font-size: 0.74rem;
     letter-spacing: 0.06em;
     box-shadow: 0 8px 20px rgba(53, 42, 28, 0.14);
-    transform: translate(-50%, 4px);
+    transform: translate(-50%, -86%) scale(0.94);
     opacity: 0;
-    transition: opacity 240ms ease, transform 240ms ease;
+    transition: opacity 220ms ease, transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1.35);
     pointer-events: none;
     white-space: nowrap;
   }
 
   .xz-toast[data-open='true'] {
     opacity: 1;
-    transform: translate(-50%, -2px);
+    transform: translate(-50%, -112%) scale(1);
   }
 
   .xz-toast[hidden] {
@@ -549,7 +549,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     var BOARD_MAX = 700;
     var DIE_MS = 1500;
     var MEAL_LIMIT = 30; // 偷吃到这么多个就撑了，要原地消化
-    var DIGEST_MS = 2000;
+    var DIGEST_MS = 2700; // 整段消化，含盘卷动画
+    var COIL_MS = 1200; // 身子盘成九宫格用多久
     var BASE_GROWTH = 2; // 每消化一次，底子长两格
     var INIT_LEN = 3;
 
@@ -789,9 +790,16 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       statusEl.textContent = text;
     }
 
-    function showToast(text) {
+    function showToast(text, spot) {
       if (!toastEl) return;
       toastEl.textContent = text;
+      // 纸条就贴在小朱脑袋旁边冒出来
+      if (spot) {
+        var half = Math.max(40, Math.min(spot.maxX / 2 - 12, 78));
+        var x = Math.min(Math.max(spot.x, half + 8), spot.maxX - half - 8);
+        toastEl.style.left = x + 'px';
+        toastEl.style.top = Math.max(26, spot.y - 4) + 'px';
+      }
       toastEl.hidden = false;
       toastEl.setAttribute('data-open', 'false');
       // 先让它出现在 DOM 里再翻成打开，过渡才生效
@@ -800,7 +808,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (toastTimer) window.clearTimeout(toastTimer);
       toastTimer = window.setTimeout(function () {
         toastEl.setAttribute('data-open', 'false');
-      }, 1700);
+      }, 2000);
     }
 
     function hideToast() {
@@ -908,19 +916,43 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var head = snake[0];
       var cx = Math.min(GRID - 2, Math.max(1, head.x));
       var cy = Math.min(GRID - 2, Math.max(1, head.y));
-      digest = { t0: nowMs(), resume: snake.slice(), cx: cx, cy: cy };
-      snake = coilCells(cx, cy);
+      digest = {
+        t0: nowMs(),
+        from: snake.slice(),
+        coil: coilCells(cx, cy),
+        cx: cx,
+        cy: cy,
+      };
       dir = { x: 1, y: 0 };
       queue = [];
       setPhase('digest');
-      showToast('小小墨真香');
-      setStatus('吃太多了，原地打卷消化 2 秒……');
+      var spot = headSpot();
+      showToast('小小墨真香', spot);
+      setStatus('吃太多了，原地打卷消化一会儿……');
       updateHud();
+    }
+
+    // 小朱的脑袋在页面上的位置，纸条就从这儿往上冒
+    function headSpot() {
+      if (!snake.length) return null;
+      var o = cellOrigin(snake[0]);
+      var bx = o.x + cell / 2;
+      var by = o.y + cell / 2;
+      var dpr = window.devicePixelRatio || 1;
+      var rect = canvas.getBoundingClientRect();
+      var shellRect = boardWrap.getBoundingClientRect();
+      if (!rect.width || !shellRect.width) return null;
+      var inner = canvas.width / dpr;
+      return {
+        x: rect.left - shellRect.left + ((bx + cell * 0.25) / inner) * rect.width,
+        y: rect.top - shellRect.top + ((by - cell * 1.1) / inner) * rect.height,
+        maxX: shellRect.width,
+      };
     }
 
     function finishDigest() {
       baseLen += BASE_GROWTH;
-      var src = digest && digest.resume ? digest.resume : snake;
+      var src = digest && digest.from ? digest.from : snake;
       snake = src.slice(0, Math.min(baseLen, src.length));
       queue = [];
       digest = null;
@@ -1235,11 +1267,18 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
     var NOTE_GLYPHS = ['♪', '♫', '♩', '♬'];
 
-    function drawNotes(ts) {
+    function drawNotes(ts, headPt) {
       if (!snake.length) return;
-      var o = cellOrigin(snake[0]);
-      var headX = o.x + cell / 2;
-      var headY = o.y + cell / 2;
+      var headX;
+      var headY;
+      if (headPt) {
+        headX = headPt.x;
+        headY = headPt.y;
+      } else {
+        var o = cellOrigin(snake[0]);
+        headX = o.x + cell / 2;
+        headY = o.y + cell / 2;
+      }
       if (ts >= nextNoteAt) {
         nextNoteAt = ts + 300 + Math.random() * 280;
         notes.push({
@@ -1322,46 +1361,102 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       drawHead(death.head, color, p * 0.9, fade);
     }
 
-    /* ---------- 吃撑消化：长身子收进去，盘成九宫格 ---------- */
+    /* ---------- 吃撑消化：长身子一点点卷进去，盘成九宫格 ---------- */
 
-    function drawDigest() {
-      if (!digest) return;
-      var p = Math.min(1, Math.max(0, (nowMs() - digest.t0) / DIGEST_MS));
-      var color = zhuColor();
-      // 原来那条长身子先化开、往里收
-      var fadeOut = Math.max(0, 1 - p * 2.6);
-      if (fadeOut > 0.04 && digest.resume && digest.resume.length) {
-        var oldRuns = snakeRuns(digest.resume);
-        for (var i = 0; i < oldRuns.length; i++) {
-          drawTrailRun(smoothPoints(oldRuns[i].pts, 2), color, {
-            n: digest.resume.length,
-            i0: oldRuns[i].i0,
-            i1: oldRuns[i].i1,
-            headR: 0.62,
-            grow: (1 - fadeOut) * 0.45,
-            alphaMul: fadeOut * 0.9,
-          });
+    function easeInOut(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    // 身子穿过纸边时格子号会突然掉头，先给每个点挑离上一个最近的那个“分身”，
+    // 这样卷起来时是一条连续的线，而不是横穿整张纸
+    function unwrapCells(list) {
+      var out = [];
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (!i) {
+          out.push({ x: c.x, y: c.y });
+          continue;
         }
+        var prev = out[i - 1];
+        var bx = c.x;
+        var by = c.y;
+        var dx = Math.abs(bx - prev.x);
+        if (Math.abs(bx + GRID - prev.x) < dx) bx += GRID;
+        if (Math.abs(bx - GRID - prev.x) < dx) bx -= GRID;
+        var dy = Math.abs(by - prev.y);
+        if (Math.abs(by + GRID - prev.y) < dy) by += GRID;
+        if (Math.abs(by - GRID - prev.y) < dy) by -= GRID;
+        out.push({ x: bx, y: by });
       }
-      // 盘起来的九宫格慢慢显形，最外一圈收笔
-      var fadeIn = Math.min(1, p * 1.9);
-      var coilRuns = snakeRuns();
-      for (var j = 0; j < coilRuns.length; j++) {
-        drawTrailRun(smoothPoints(coilRuns[j].pts, 2), color, {
-          n: snake.length,
-          i0: coilRuns[j].i0,
-          i1: coilRuns[j].i1,
-          headR: 0.62,
-          grow: -0.2,
-          tailPow: 1.6,
-          alphaMul: 0.3 + fadeIn * 0.62,
+      return out;
+    }
+
+    // q = 0 还原成原来那条长身子，q = 1 就是九宫格；中间每格都按比例往自己的位置趟
+    function coilRunsAt(q) {
+      var from = digest.p0;
+      var coil = digest.p1;
+      var n = from.length;
+      var m = coil.length;
+      var pts = [];
+      for (var i = 0; i < n; i++) {
+        // 目标点按比例摊在螺旋上，用小数在相邻两格之间插值，不然会一坨一坨地顿
+        var af = n > 1 ? (i / (n - 1)) * (m - 1) : 0;
+        var k0 = Math.floor(af);
+        var k1 = Math.min(m - 1, k0 + 1);
+        var f = af - k0;
+        var bx = coil[k0].x + (coil[k1].x - coil[k0].x) * f;
+        var by = coil[k0].y + (coil[k1].y - coil[k0].y) * f;
+        var a = from[i];
+        pts.push({
+          x: offset + (a.x + (bx - a.x) * q + 0.5) * cell,
+          y: offset + (a.y + (by - a.y) * q + 0.5) * cell,
         });
       }
-      if (coilRuns.length && coilRuns[0].pts.length) {
-        var headPts = smoothPoints(coilRuns[0].pts, 2);
-        drawHead(headPts[0], color, 0.12, 0.35 + fadeIn * 0.6);
-        drawEyes(headPts[0]);
+      var runs = [];
+      var cur = [];
+      var start = 0;
+      var gap = cell * 1.6;
+      for (var k = 0; k < pts.length; k++) {
+        if (k > 0) {
+          var ddx = pts[k].x - pts[k - 1].x;
+          var ddy = pts[k].y - pts[k - 1].y;
+          if (ddx * ddx + ddy * ddy > gap * gap) {
+            runs.push({ pts: cur, i0: start, i1: k - 1 });
+            cur = [];
+            start = k;
+          }
+        }
+        cur.push(pts[k]);
       }
+      if (cur.length) runs.push({ pts: cur, i0: start, i1: pts.length - 1 });
+      return runs;
+    }
+
+    function drawDigest() {
+      if (!digest) return null;
+      if (!digest.p0) {
+        digest.p0 = unwrapCells(digest.from);
+        digest.p1 = unwrapCells(digest.coil);
+      }
+      var q = easeInOut(Math.min(1, Math.max(0, (nowMs() - digest.t0) / COIL_MS)));
+      var color = zhuColor();
+      var runs = coilRunsAt(q);
+      for (var i = 0; i < runs.length; i++) {
+        drawTrailRun(smoothPoints(runs[i].pts, 1), color, {
+          n: digest.from.length,
+          i0: runs[i].i0,
+          i1: runs[i].i1,
+          headR: 0.62,
+          grow: -0.2 * q,
+          tailPow: 3 - 1.6 * q,
+        });
+      }
+      var head = runs.length && runs[0].pts.length ? runs[0].pts[0] : null;
+      if (head) {
+        drawHead(head, color, -0.2 * q, 1);
+        drawEyes(head);
+      }
+      return head;
     }
 
     function draw(ts) {
@@ -1372,8 +1467,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (phase === 'dying') {
         drawDeath(ts);
       } else if (phase === 'digest') {
-        drawDigest();
-        if (humming) drawNotes(ts);
+        var coilHead = drawDigest();
+        if (humming) drawNotes(ts, coilHead);
       } else if (phase !== 'dead' && phase !== 'won') {
         drawSnake();
         if (humming) drawNotes(ts);
