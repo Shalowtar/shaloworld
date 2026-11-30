@@ -5,6 +5,24 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
 <BaseLayout title="扫雷" description="三档难度的扫雷：左键翻开，右键插旗；数字周围的旗子插够数，左键数字格可以一次翻开周围。">
   <div class="wrap mine-page">
+    <svg class="ink-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="ink-mine" cx="38%" cy="34%" r="76%">
+          <stop offset="0" stop-color="#060504" stop-opacity="1" />
+          <stop offset="55%" stop-color="#0a0907" stop-opacity="1" />
+          <stop offset="78%" stop-color="#14110c" stop-opacity="0.97" />
+          <stop offset="92%" stop-color="#201a12" stop-opacity="0.85" />
+          <stop offset="100%" stop-color="#2b241a" stop-opacity="0.65" />
+        </radialGradient>
+        <radialGradient id="ink-flag" cx="42%" cy="32%" r="74%">
+          <stop offset="0" stop-color="#5a160e" stop-opacity="1" />
+          <stop offset="55%" stop-color="#6f1c14" stop-opacity="1" />
+          <stop offset="80%" stop-color="#8a2819" stop-opacity="0.96" />
+          <stop offset="100%" stop-color="#9d3422" stop-opacity="0.82" />
+        </radialGradient>
+      </defs>
+    </svg>
+
     <section class="article-top">
       <Breadcrumb segments={[{ label: 'game', href: '/game/' }, { label: 'minesweeper' }]} />
 
@@ -80,6 +98,14 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 </BaseLayout>
 
 <style>
+  .ink-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
   .mine-page {
     max-width: 980px;
     padding-bottom: 80px;
@@ -421,21 +447,24 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     const levelButtons = Array.from(document.querySelectorAll('.level-btn'));
     const panHint = document.querySelector('.pan-hint');
 
-    const FLAG_MARK = `
-      <svg class="cell-mark cell-mark--flag" viewBox="0 0 24 24" style="width:72%;height:72%;display:block;pointer-events:none" aria-hidden="true" focusable="false">
-        <path d="M6 3V21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-        <path d="M3.5 21H8.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
-        <path d="M6 4.2L20 7.6L6 11Z" fill="#943726" stroke="#5e2118" stroke-width="0.65" stroke-linejoin="round" />
-        <path d="M6 7.6L20 7.6L6 11Z" fill="#74281e" opacity="0.55" />
+    const MINE_PATH =
+      'M11.6 3.6C14.7 3.1 16.8 5.8 15.9 9C18.4 10.1 20 13.6 17.3 15.2C15.2 17.4 11.8 17 10.6 14.8C8.2 16.6 5.9 15.4 5.9 12.8C3.6 11.4 4.4 8.4 6.7 7.5C7.4 5.1 9.7 4.3 11.6 5.6C10.9 4.2 11.1 3.7 11.6 3.6Z';
+
+    const mineMark = ({ blend = 'multiply', rim = '#221b12', rimOpacity = '0.22', rimWidth = '0.35', satellites = true } = {}) => `
+      <svg class="cell-mark cell-mark--mine" viewBox="0 0 24 24" style="width:82%;height:82%;display:block;pointer-events:none;mix-blend-mode:${blend}" aria-hidden="true" focusable="false">
+        <path d="${MINE_PATH}" fill="url(#ink-mine)" stroke="${rim}" stroke-opacity="${rimOpacity}" stroke-width="${rimWidth}" />
+        ${satellites ? `
+        <circle cx="4.8" cy="18.5" r="0.78" fill="url(#ink-mine)" opacity="0.55" />
+        <circle cx="18.9" cy="6.5" r="0.56" fill="url(#ink-mine)" opacity="0.42" />` : ''}
       </svg>`;
 
-    const MINE_MARK = `
-      <svg class="cell-mark cell-mark--mine" viewBox="0 0 24 24" style="width:82%;height:82%;display:block;pointer-events:none" aria-hidden="true" focusable="false">
-        <g stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-          <path d="M12 2.8V7.2M12 16.8V21.2M2.8 12H7.2M16.8 12H21.2M5.5 5.5L8.6 8.6M15.4 15.4L18.5 18.5M18.5 5.5L15.4 8.6M8.6 15.4L5.5 18.5" />
-        </g>
-        <circle cx="12" cy="12" r="4.2" fill="currentColor" />
-        <circle cx="10.5" cy="10.4" r="1.15" fill="#fffdf6" fill-opacity="0.55" />
+    const MINE_MARK = mineMark();
+
+    const FLAG_MARK = `
+      <svg class="cell-mark cell-mark--flag" viewBox="0 0 24 24" style="width:76%;height:76%;display:block;pointer-events:none;mix-blend-mode:multiply" aria-hidden="true" focusable="false">
+        <path d="M11.9 3.4C14.8 3.1 17 5.4 16.2 8.2C18.2 9.3 18.7 12.5 16.6 13.7C15.6 16.4 12.5 17 10.4 15.2C8.1 17 5.6 15.6 5.3 13C3.3 11.9 3.8 9 6 7.9C6.5 5.4 9.2 4.2 11.2 5.5C11 4.4 11.3 3.5 11.9 3.4Z" fill="url(#ink-flag)" stroke="#8d2d1e" stroke-opacity="0.22" stroke-width="0.3" />
+        <circle cx="19.2" cy="14.7" r="0.56" fill="url(#ink-flag)" opacity="0.5" />
+        <circle cx="5.2" cy="7.1" r="0.38" fill="url(#ink-flag)" opacity="0.42" />
       </svg>`;
 
     let bestTimes = {};
