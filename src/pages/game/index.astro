@@ -514,6 +514,10 @@ if (GAMES.length) {
     async function download(button, url) {
       if (button.dataset.state === 'busy' || button.dataset.state === 'unsupported') return;
       if (!navigator.onLine) {
+        if (button.dataset.state === 'ready') {
+          button.title = '已离线，断网也能玩';
+          return;
+        }
         setState(button, 'error', '需联网');
         button.title = '请联网后再点离线下载';
         return;
