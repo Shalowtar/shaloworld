@@ -23,7 +23,7 @@ export const GAMES: Game[] = [
     slug: 'minesweeper',
     name: '扫墨',
     category: '解谜',
-    summary: '三档难度扫墨。左键翻开，右键插旗；数字周围的旗子插够数，再左键数字格，就能一次翻开周围。',
+    summary: '扫墨游戏，左键踩，右键倒朱墨，别踩错墨了',
     tags: ['扫墨', '逻辑'],
     status: '可游玩',
     cover: '/images/games/minesweeper.svg',
