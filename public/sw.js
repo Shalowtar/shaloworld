@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'shaloworld-offline-';
-const CACHE_NAME = CACHE_PREFIX + 'v1-2026-12-01';
+const CACHE_NAME = CACHE_PREFIX + 'v2-2026-12-01';
 const GAME_PAGE = '/game/minesweeper/';
 const GAME_HOME = '/game/';
 const FONT_CSS = '/fonts/wenkai/lxgwwenkai-regular.css';
@@ -58,18 +58,24 @@ async function cacheHtmlAssets(cache, html, baseUrl) {
   await Promise.allSettled(urls.map((url) => putUrl(cache, url).catch(() => null)));
 }
 
-async function cacheFonts(cache) {
+async function cacheFontCss(cache) {
   const cssUrl = new URL(FONT_CSS, self.location.origin).href;
   const response = await fetch(new Request(cssUrl, { cache: 'reload' }));
-  if (!response.ok) return;
+  if (!response.ok) return null;
   const text = await response.clone().text();
   await cache.put(new Request(cssUrl), response);
+  return { cssUrl, text };
+}
+
+async function cacheFonts(cache) {
+  const fontCss = await cacheFontCss(cache);
+  if (!fontCss) return;
   const urls = [];
-  for (const match of text.matchAll(/url\(([^)]+)\)/g)) {
+  for (const match of fontCss.text.matchAll(/url\(([^)]+)\)/g)) {
     let raw = match[1].trim().replace(/^['"]|['"]$/g, '');
     if (!raw || raw.startsWith('data:')) continue;
     try {
-      const url = new URL(raw, cssUrl);
+      const url = new URL(raw, fontCss.cssUrl);
       if (url.origin === self.location.origin) urls.push(url.href);
     } catch {
       // 忽略解析不了的字体地址
@@ -94,7 +100,7 @@ self.addEventListener('install', (event) => {
     await Promise.allSettled([
       cachePage(cache, GAME_PAGE),
       cachePage(cache, GAME_HOME),
-      cacheFonts(cache),
+      cacheFontCss(cache),
     ]);
     await self.skipWaiting();
   })());
@@ -107,6 +113,8 @@ self.addEventListener('activate', (event) => {
       .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
       .map((key) => caches.delete(key)));
     await self.clients.claim();
+    const cache = await caches.open(CACHE_NAME);
+    await cacheFonts(cache).catch(() => null);
   })());
 });
 
