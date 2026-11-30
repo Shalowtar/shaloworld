@@ -22,6 +22,7 @@ export const SITE = {
   nav: [
     { label: '项目', href: '/projects/' },
     { label: '文章', href: '/writeups/' },
+    { label: '游戏', href: '/game/' },
     { label: '关于', href: '/about/' },
   ],
 };

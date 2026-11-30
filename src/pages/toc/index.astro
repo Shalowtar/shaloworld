@@ -112,13 +112,13 @@ groups.sort((a, b) => b.latest - a.latest);
 const totalPosts = all.length;
 ---
 
-<BaseLayout title="目录" description="按分区整理的站点目录：项目、学习、其他、关于，一层层点进去。">
+<BaseLayout title="目录" description="按分区整理的站点目录：项目、学习、其他，一层层点进去。">
   <div class="wrap toc-page">
     <section class="article-top">
       <Breadcrumb segments={[{ label: 'toc' }]} />
       <h1>目录</h1>
       <div class="article-meta">
-        <span>4 个分区</span>
+        <span>3 个分区</span>
         <span>{totalPosts} 篇文章</span>
         <span class="dir-hint">分类单击展开 · 双击进分类页</span>
       </div>
@@ -256,27 +256,6 @@ const totalPosts = all.length;
           <span class="dir-group-meta">筹备中</span>
           <span class="dir-group-go" aria-hidden="true">→</span>
         </a>
-      </section>
-
-      <section class="dir-group">
-        <button
-          class="dir-group-head"
-          type="button"
-          data-dir-toggle
-          data-href="/about/"
-          aria-expanded="false"
-        >
-          <span class="dir-group-no">04</span>
-          <span class="dir-group-name">关于</span>
-          <span class="dir-group-meta">1 项</span>
-          <span class="dir-caret" aria-hidden="true">›</span>
-        </button>
-        <div class="dir-group-body" hidden>
-          <a class="dir-link" href="/about/">
-            <span class="dir-link-name">关于作者</span>
-            <span class="dir-link-meta">作者与这个站</span>
-          </a>
-        </div>
       </section>
     </div>
   </div>
