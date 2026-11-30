@@ -124,6 +124,17 @@ if (GAMES.length) {
                             离线下载
                           </a>
                         )}
+                        {game.slug === 'xzcxm' && (
+                          <a
+                            class="game-offline"
+                            href="/offline/xzcxm.html"
+                            download="贪吃的小朱.html"
+                            aria-label="下载贪吃的小朱单文件离线版，可在任意浏览器打开"
+                            title="下载一个单文件离线版，约 6 MB，可复制到其他浏览器打开"
+                          >
+                            离线下载
+                          </a>
+                        )}
                         <a class="game-play" href={game.href}>
                           开始 →
                         </a>

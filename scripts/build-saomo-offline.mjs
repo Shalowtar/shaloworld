@@ -4,9 +4,35 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
-const pagePath = path.join(dist, 'game', 'minesweeper', 'index.html');
-const outputPath = path.join(dist, 'offline', 'saomo.html');
 const origin = 'https://shaloworld.pages.dev';
+
+const GAMES = {
+  saomo: {
+    page: 'game/minesweeper/index.html',
+    output: 'offline/saomo.html',
+    base: '/game/minesweeper/',
+    pageClass: 'mine-page',
+    shellClass: 'mine-shell',
+    helpClass: 'mine-help',
+    metaId: 'level-meta',
+    title: '扫墨'
+  },
+  xzcxm: {
+    page: 'game/xzcxm/index.html',
+    output: 'offline/xzcxm.html',
+    base: '/game/xzcxm/',
+    pageClass: 'xz-page',
+    shellClass: 'xz-shell',
+    helpClass: 'xz-help',
+    metaId: 'xz-meta',
+    title: '贪吃的小朱'
+  }
+};
+
+const game = GAMES[process.argv[2] || 'saomo'];
+if (!game) throw new Error('unknown offline game: ' + process.argv[2]);
+const pagePath = path.join(dist, game.page);
+const outputPath = path.join(dist, game.output);
 
 const MIME = {
   '.woff2': 'font/woff2',
@@ -69,7 +95,7 @@ async function inlineStylesheets(html) {
     if (!hrefMatch) continue;
     const href = hrefMatch[1];
     if (href.startsWith('http:') || href.startsWith('https:') || href.startsWith('//')) continue;
-    const absolute = new URL(href, origin + '/game/minesweeper/');
+    const absolute = new URL(href, origin + game.base);
     if (absolute.origin !== origin) continue;
     const css = await fs.readFile(path.join(dist, decodeURIComponent(absolute.pathname).replace(/^\/+/, '')), 'utf8');
     const inlined = await inlineCssUrls(css, absolute.pathname);
@@ -84,7 +110,7 @@ async function inlineImages(html) {
   for (const match of matches) {
     const src = match[1];
     if (src.startsWith('data:') || src.startsWith('http:') || src.startsWith('https:')) continue;
-    const absolute = new URL(src, origin + '/game/minesweeper/');
+    const absolute = new URL(src, origin + game.base);
     if (absolute.origin !== origin) continue;
     const data = await dataUri(absolute.pathname);
     html = html.replace(match[0], match[0].replace(src, data));
@@ -94,11 +120,11 @@ async function inlineImages(html) {
 
 function gameOnly(html) {
   const svgMatch = html.match(/<svg class="ink-defs"[\s\S]*?<\/svg>/i);
-  const shellStart = html.indexOf('<section class="mine-shell"');
+  const shellStart = html.indexOf('<section class="' + game.shellClass + '"');
   const shellClose = html.indexOf('</section>', shellStart);
-  if (!svgMatch || shellStart < 0 || shellClose < 0) throw new Error('game shell not found');
+  if (shellStart < 0 || shellClose < 0) throw new Error('game shell not found');
   let shell = html.slice(shellStart, shellClose + '</section>'.length);
-  shell = shell.replace(/<p class="mine-help"[\s\S]*?<\/p>/, '');
+  shell = shell.replace(new RegExp('<p class="' + game.helpClass + '"[\\s\\S]*?</p>'), '');
 
   const bodyTag = html.match(/<body[\s\S]*?>/i);
   if (!bodyTag) throw new Error('body tag not found');
@@ -109,9 +135,9 @@ function gameOnly(html) {
 
   const body =
     bodyTag[0] +
-    '<main><div class="wrap mine-page offline-game">' +
-    svgMatch[0] +
-    '<span id="level-meta" hidden></span>' +
+    '<main><div class="wrap ' + game.pageClass + ' offline-game">' +
+    (svgMatch ? svgMatch[0] : '') +
+    '<span id="' + game.metaId + '" hidden></span>' +
     shell +
     '</div></main>' +
     scripts.join('\n') +
@@ -129,7 +155,7 @@ const iconMatch = html.match(/<link\b[^>]*rel=["']icon["'][^>]*>/);
 if (iconMatch) {
   const hrefMatch = iconMatch[0].match(/href=["']([^"']+)["']/);
   if (hrefMatch) {
-    const absolute = new URL(hrefMatch[1], origin + '/game/minesweeper/');
+    const absolute = new URL(hrefMatch[1], origin + game.base);
     if (absolute.origin === origin) {
       const data = await dataUri(absolute.pathname);
       html = html.replace(iconMatch[0], iconMatch[0].replace(hrefMatch[1], data));
@@ -138,10 +164,10 @@ if (iconMatch) {
 }
 
 html = gameOnly(html);
-html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>扫墨</title>');
+html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>' + game.title + '</title>');
 html = html.replace(
   '</head>',
-  '<style data-offline-only>body{display:block}.offline-game{padding-top:clamp(18px,4vw,36px);padding-bottom:clamp(18px,4vw,36px)}.offline-game .mine-shell{margin-top:0}</style></head>'
+  '<style data-offline-only>body{display:block}.offline-game{padding-top:clamp(18px,4vw,36px);padding-bottom:clamp(18px,4vw,36px)}.offline-game .' + game.shellClass + '{margin-top:0}</style></head>'
 );
 html = html.replace('</head>', '<meta name="offline-build" content="Shaloworld portable offline"></head>');
 html = html.replace(/href="\/[^"]*"/g, 'href="#"');

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build && node scripts/build-saomo-offline.mjs",
+    "build": "astro build && node scripts/build-saomo-offline.mjs saomo && node scripts/build-saomo-offline.mjs xzcxm",
     "check:links": "node scripts/check-links.mjs",
     "preview": "astro preview",
     "new": "node scripts/new-post.mjs",
