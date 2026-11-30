@@ -92,6 +92,33 @@ async function inlineImages(html) {
   return html;
 }
 
+function gameOnly(html) {
+  const svgMatch = html.match(/<svg class="ink-defs"[\s\S]*?<\/svg>/i);
+  const shellStart = html.indexOf('<section class="mine-shell"');
+  const shellClose = html.indexOf('</section>', shellStart);
+  if (!svgMatch || shellStart < 0 || shellClose < 0) throw new Error('game shell not found');
+  let shell = html.slice(shellStart, shellClose + '</section>'.length);
+  shell = shell.replace(/<p class="mine-help"[\s\S]*?<\/p>/, '');
+
+  const bodyTag = html.match(/<body[\s\S]*?>/i);
+  if (!bodyTag) throw new Error('body tag not found');
+  const bodyOpenEnd = html.indexOf(bodyTag[0]) + bodyTag[0].length;
+  const head = html.slice(0, bodyOpenEnd);
+  const tail = html.slice(html.lastIndexOf('</html>'));
+  const scripts = tail.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) || [];
+
+  const body =
+    bodyTag[0] +
+    '<main><div class="wrap mine-page offline-game">' +
+    svgMatch[0] +
+    '<span id="level-meta" hidden></span>' +
+    shell +
+    '</div></main>' +
+    scripts.join('\n') +
+    '</body></html>';
+  return head + body;
+}
+
 let html = await fs.readFile(pagePath, 'utf8');
 
 html = html.replace(/<link\b[^>]*rel=["']preload["'][^>]*as=["']font["'][^>]*>/g, '');
@@ -110,6 +137,12 @@ if (iconMatch) {
   }
 }
 
+html = gameOnly(html);
+html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>扫墨</title>');
+html = html.replace(
+  '</head>',
+  '<style data-offline-only>body{display:block}.offline-game{padding-top:clamp(18px,4vw,36px);padding-bottom:clamp(18px,4vw,36px)}.offline-game .mine-shell{margin-top:0}</style></head>'
+);
 html = html.replace('</head>', '<meta name="offline-build" content="Shaloworld portable offline"></head>');
 html = html.replace(/href="\/[^"]*"/g, 'href="#"');
 
