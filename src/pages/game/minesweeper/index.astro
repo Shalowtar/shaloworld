@@ -129,7 +129,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
       <p class="mine-help">
         左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。切到「泼朱」后，点击或鼠标左键泼朱。按 R 重开。
-        <span class="mode-note">缺朱模式：可选还行 7 秒、有点 5 秒、稀缺 3 秒；泼出的朱墨会按所选时间慢慢流走并淡去。</span>
+        <span class="mode-note">缺朱模式：可选还行 7 秒、有点 5 秒、稀缺 3 秒；选得越短，朱墨流走和淡去得越快。</span>
         <span class="mode-note">记性不好：可选记性一般 7 秒、差 5 秒、很差 3 秒；每隔这段时间随机挑一个已翻开的数字，先乱跳约 2 秒，再溃散消失。</span>
         <span class="mode-note">离线：在游戏卡片点「离线下载」，会下载一个单文件；复制到其他浏览器也能直接打开。</span>
       </p>
@@ -1403,7 +1403,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       const delay =
         cell.dripping && cell.drippingAt ? Math.max(0, Date.now() - cell.drippingAt) : 0;
       const className = 'flag-ink' + (cell.dripping ? ' is-dripping' : '');
-      const style = cell.dripping ? ' style="animation-delay:-' + Math.round(delay) + 'ms"' : '';
+      const style = cell.dripping
+        ? ' style="animation-duration:' + dryLifetime + 'ms;animation-delay:-' + Math.round(delay) + 'ms"'
+        : '';
       return '<span class="' + className + '"' + style + '>' + FLAG_MARK + '</span>';
     }
 
