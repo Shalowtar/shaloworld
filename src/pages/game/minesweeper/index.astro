@@ -89,12 +89,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       </p>
 
       <div class="board-wrap" id="board-wrap">
-        <div class="game-board" id="mine-board" role="grid" aria-label="扫墨棋盘"></div>
+        <div class="game-board" id="mine-board" data-no-ink-ring role="grid" aria-label="扫墨棋盘"></div>
       </div>
 
       <p class="mine-help">
         左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。手机可以先切到「泼朱模式」再点按。
-        <span class="mode-note">缺朱模式：泼出的朱墨会在约 8 秒内慢慢向下流走并淡去，记得及时补泼。</span>
+        <span class="mode-note">缺朱模式：泼出的朱墨会在约 5 秒内慢慢向下流走并淡去，记得及时补泼。</span>
       </p>
     </section>
   </div>
@@ -383,7 +383,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   }
 
   .flag-ink.is-dripping {
-    animation: ink-flow-away 8s linear forwards;
+    animation: ink-flow-away 5s linear forwards;
     will-change: transform, opacity;
   }
 
@@ -540,7 +540,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     let exploded = -1;
     let flagMode = false;
     let dryMode = false;
-    const DRY_LIFETIME = 8000;
+    const DRY_LIFETIME = 5000;
     const dryTimers = new Map();
 
     function formatTime(seconds) {
