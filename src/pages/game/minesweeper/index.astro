@@ -78,7 +78,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         </div>
 
         <div class="mine-actions">
-          <button class="mine-btn" id="flag-mode" type="button" aria-pressed="false">泼朱模式</button>
+          <button class="mine-btn" id="flag-mode" type="button" aria-pressed="false">泼朱</button>
           <button class="mine-btn" id="dry-mode" type="button" aria-pressed="false">缺朱模式</button>
           <button class="mine-btn mine-btn-primary" id="reset" type="button">重开</button>
         </div>
@@ -93,7 +93,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       </div>
 
       <p class="mine-help">
-        左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。手机可以先切到「泼朱模式」再点按。
+        左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。切到「泼朱」后，点击或鼠标左键泼朱。
         <span class="mode-note">缺朱模式：泼出的朱墨会在约 5 秒内慢慢向下流走并淡去，记得及时补泼。</span>
       </p>
     </section>
@@ -588,7 +588,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     function setFlagMode(next) {
       flagMode = next;
       flagBtn.setAttribute('aria-pressed', flagMode ? 'true' : 'false');
-      flagBtn.textContent = flagMode ? '泼朱模式：开' : '泼朱模式';
+      flagBtn.textContent = flagMode ? '泼朱：开' : '泼朱';
       board.dataset.flagMode = flagMode ? 'true' : 'false';
     }
 
