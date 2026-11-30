@@ -104,6 +104,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
       <div class="board-wrap" id="board-wrap">
         <canvas id="snake-canvas" width="441" height="441" aria-label="小朱与小小墨的游戏画面"></canvas>
+        <p class="xz-toast" id="xz-toast" role="status" aria-live="polite" hidden>小小墨真香</p>
         <div class="xz-overlay" id="xz-overlay">
           <p class="overlay-kicker" id="overlay-kicker">准备</p>
           <h2 id="overlay-title">小朱在等墨</h2>
@@ -116,6 +117,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         方向键或 WASD 转向，手机上直接滑动；空格暂停，R 重开。
         <span class="help-note">纸边是通的，走到边上会从对面出来，两头都不算撞；撞到自己也不算输，墨叠在墨上会沉一点。只有石头会让小朱散成一团墨。</span>
         <span class="help-note">偷吃到的小小墨越多，小朱越深，但最深只到偏暗的朱色，不会真变成墨。</span>
+        <span class="help-note">偷吃满 30 个会撑到：小朱在原地盘成一个九宫格消化 2 秒，颜色回到最初的朱色，身子缩回一截（还是比开局长），之后它就一边吃一边哼曲，头上飘音符。</span>
         <span class="help-note">换难度或换障碍会直接开新的一局；最高分按难度分别记。</span>
       </p>
     </section>
@@ -363,6 +365,37 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     box-shadow: inset 0 0 0 1px rgba(255, 253, 246, 0.5);
   }
 
+  /* 吃撑时冒出来的小纸条 */
+  .xz-toast {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    z-index: 3;
+    margin: 0;
+    padding: 6px 13px;
+    border: 1px solid var(--accent);
+    background: #f8f2e6;
+    color: var(--accent);
+    font-family: var(--font-ui);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    box-shadow: 0 8px 20px rgba(53, 42, 28, 0.14);
+    transform: translate(-50%, 4px);
+    opacity: 0;
+    transition: opacity 240ms ease, transform 240ms ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .xz-toast[data-open='true'] {
+    opacity: 1;
+    transform: translate(-50%, -2px);
+  }
+
+  .xz-toast[hidden] {
+    display: none;
+  }
+
   .xz-overlay {
     position: absolute;
     top: 6px;
@@ -515,6 +548,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     var COLOR_STEP = 22;
     var BOARD_MAX = 700;
     var DIE_MS = 1500;
+    var MEAL_LIMIT = 30; // 偷吃到这么多个就撑了，要原地消化
+    var DIGEST_MS = 2000;
+    var BASE_GROWTH = 2; // 每消化一次，底子长两格
+    var INIT_LEN = 3;
 
     var canvas = document.getElementById('snake-canvas');
     var ctx = canvas.getContext('2d');
@@ -536,9 +573,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     var obstacleBtn = document.getElementById('obstacle-btn');
     var obstacleOptions = document.getElementById('obstacle-options');
     var boardWrap = document.getElementById('board-wrap');
+    var toastEl = document.getElementById('xz-toast');
+    var toastTimer = 0;
 
     var cfg = { difficulty: 'medium', obstacle: 'none' };
-    var phase = 'ready'; // ready | playing | paused | dying | dead | won
+    var phase = 'ready'; // ready | playing | digest | paused | dying | dead | won
     var snake = [];
     var dir = { x: 1, y: 0 };
     var queue = [];
@@ -546,6 +585,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     var food = null;
     var death = null;
     var score = 0;
+    var meal = 0; // 肚子里还没消化的墨，决定颜色深浅
+    var baseLen = 3; // 消化完缩回来的长度，开局是 3
+    var humming = false; // 吃饱过一次之后，小朱就开始哼曲
+    var digest = null;
+    var notes = [];
+    var nextNoteAt = 0;
     var lastTick = 0;
     var acc = 0;
     var cell = 20;
@@ -694,6 +739,13 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       queue = [];
       death = null;
       score = 0;
+      meal = 0;
+      baseLen = INIT_LEN;
+      humming = false;
+      digest = null;
+      notes = [];
+      nextNoteAt = 0;
+      hideToast();
       acc = 0;
       lastTick = 0;
       buildStones();
@@ -737,10 +789,33 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       statusEl.textContent = text;
     }
 
+    function showToast(text) {
+      if (!toastEl) return;
+      toastEl.textContent = text;
+      toastEl.hidden = false;
+      toastEl.setAttribute('data-open', 'false');
+      // 先让它出现在 DOM 里再翻成打开，过渡才生效
+      void toastEl.offsetWidth;
+      toastEl.setAttribute('data-open', 'true');
+      if (toastTimer) window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(function () {
+        toastEl.setAttribute('data-open', 'false');
+      }, 1700);
+    }
+
+    function hideToast() {
+      if (!toastEl) return;
+      if (toastTimer) {
+        window.clearTimeout(toastTimer);
+        toastTimer = 0;
+      }
+      toastEl.setAttribute('data-open', 'false');
+    }
+
     function setPhase(next) {
       phase = next;
       shell.setAttribute('data-phase', next);
-      overlay.hidden = next === 'playing' || next === 'dying';
+      overlay.hidden = next === 'playing' || next === 'dying' || next === 'digest';
       pauseBtn.textContent = next === 'paused' ? '继续' : '暂停';
       if (next === 'ready') {
         overlayKicker.textContent = '准备';
@@ -793,13 +868,67 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       snake.unshift({ x: next.x, y: next.y });
       if (willGrow) {
         score++;
+        meal++;
         if (!spawnFood()) {
           updateHud();
           return win();
         }
+        if (meal >= MEAL_LIMIT) {
+          startDigest();
+          return;
+        }
       } else {
         snake.pop();
       }
+      updateHud();
+    }
+
+    /* ---------- 吃撑了，原地消化 ---------- */
+
+    function nowMs() {
+      return (window.performance && performance.now) ? performance.now() : Date.now();
+    }
+
+    // 从中心一格一格往外绕，九格刚好盘成 3 × 3
+    function coilCells(cx, cy) {
+      return [
+        { x: cx, y: cy },
+        { x: cx + 1, y: cy },
+        { x: cx + 1, y: cy - 1 },
+        { x: cx, y: cy - 1 },
+        { x: cx - 1, y: cy - 1 },
+        { x: cx - 1, y: cy },
+        { x: cx - 1, y: cy + 1 },
+        { x: cx, y: cy + 1 },
+        { x: cx + 1, y: cy + 1 },
+      ];
+    }
+
+    function startDigest() {
+      var head = snake[0];
+      var cx = Math.min(GRID - 2, Math.max(1, head.x));
+      var cy = Math.min(GRID - 2, Math.max(1, head.y));
+      digest = { t0: nowMs(), resume: snake.slice(), cx: cx, cy: cy };
+      snake = coilCells(cx, cy);
+      dir = { x: 1, y: 0 };
+      queue = [];
+      setPhase('digest');
+      showToast('小小墨真香');
+      setStatus('吃太多了，原地打卷消化 2 秒……');
+      updateHud();
+    }
+
+    function finishDigest() {
+      baseLen += BASE_GROWTH;
+      var src = digest && digest.resume ? digest.resume : snake;
+      snake = src.slice(0, Math.min(baseLen, src.length));
+      queue = [];
+      digest = null;
+      meal = 0; // 颜色回到最初的朱色
+      humming = true; // 吃饱一次，往后就开始哼曲
+      hideToast();
+      setPhase('playing');
+      setStatus('消化完了，身子轻了，接着偷吃。');
       updateHud();
     }
 
@@ -838,8 +967,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    function zhuColor() {
-      var t = Math.min(score / COLOR_STEP, 1) * MAX_DARKEN;
+    // 颜色只看肚子里还没消化的那些墨；消化掉就回到最初的朱色
+    function zhuColor(amount) {
+      var n = amount == null ? meal : amount;
+      var t = Math.min(n / MEAL_LIMIT, 1) * MAX_DARKEN;
       return mix(ZHU_LIGHT, ZHU_DARK, t);
     }
 
@@ -977,24 +1108,25 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     }
 
     // 穿墙那一格的首尾在纸面上隔着整张画，不能连成一条横贯的线，所以按"断格"切成几截
-    function snakeRuns() {
+    function snakeRuns(list) {
+      var body = list || snake;
       var runs = [];
       var cur = [];
       var start = 0;
-      for (var i = 0; i < snake.length; i++) {
+      for (var i = 0; i < body.length; i++) {
         if (i > 0) {
-          var prev = snake[i - 1];
-          var now = snake[i];
+          var prev = body[i - 1];
+          var now = body[i];
           if (Math.abs(now.x - prev.x) > 1 || Math.abs(now.y - prev.y) > 1) {
             runs.push({ pts: cur, i0: start, i1: i - 1 });
             cur = [];
             start = i;
           }
         }
-        var o = cellOrigin(snake[i]);
+        var o = cellOrigin(body[i]);
         cur.push({ x: o.x + cell / 2, y: o.y + cell / 2 });
       }
-      if (cur.length) runs.push({ pts: cur, i0: start, i1: snake.length - 1 });
+      if (cur.length) runs.push({ pts: cur, i0: start, i1: body.length - 1 });
       return runs;
     }
 
@@ -1099,6 +1231,49 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     }
 
+    /* ---------- 吃饱了哼曲：头上飘音符 ---------- */
+
+    var NOTE_GLYPHS = ['♪', '♫', '♩', '♬'];
+
+    function drawNotes(ts) {
+      if (!snake.length) return;
+      var o = cellOrigin(snake[0]);
+      var headX = o.x + cell / 2;
+      var headY = o.y + cell / 2;
+      if (ts >= nextNoteAt) {
+        nextNoteAt = ts + 300 + Math.random() * 280;
+        notes.push({
+          x: headX + (Math.random() - 0.5) * cell * 0.7,
+          y: headY - cell * 0.3,
+          t0: ts,
+          life: 1500,
+          glyph: NOTE_GLYPHS[Math.floor(Math.random() * NOTE_GLYPHS.length)],
+          rise: cell * (0.9 + Math.random() * 0.9),
+          sway: Math.random() * Math.PI * 2,
+          size: cell * (0.62 + Math.random() * 0.24),
+        });
+        if (notes.length > 10) notes.shift();
+      }
+      var color = zhuColor();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var alive = [];
+      for (var i = 0; i < notes.length; i++) {
+        var n = notes[i];
+        var p = (ts - n.t0) / n.life;
+        if (p >= 1 || p < 0) continue;
+        alive.push(n);
+        var a = Math.sin(Math.min(1, p * 1.25) * Math.PI) * 0.78;
+        if (a <= 0.02) continue;
+        ctx.font = Math.round(n.size) + "px Georgia, 'Times New Roman', serif";
+        ctx.fillStyle = rgba(color, a);
+        ctx.fillText(n.glyph, n.x + Math.sin(n.sway + p * 3.2) * cell * 0.2, n.y - n.rise * p);
+      }
+      notes = alive;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+    }
+
     /* ---------- 溃散 ---------- */
 
     function buildDeath() {
@@ -1147,6 +1322,48 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       drawHead(death.head, color, p * 0.9, fade);
     }
 
+    /* ---------- 吃撑消化：长身子收进去，盘成九宫格 ---------- */
+
+    function drawDigest() {
+      if (!digest) return;
+      var p = Math.min(1, Math.max(0, (nowMs() - digest.t0) / DIGEST_MS));
+      var color = zhuColor();
+      // 原来那条长身子先化开、往里收
+      var fadeOut = Math.max(0, 1 - p * 2.6);
+      if (fadeOut > 0.04 && digest.resume && digest.resume.length) {
+        var oldRuns = snakeRuns(digest.resume);
+        for (var i = 0; i < oldRuns.length; i++) {
+          drawTrailRun(smoothPoints(oldRuns[i].pts, 2), color, {
+            n: digest.resume.length,
+            i0: oldRuns[i].i0,
+            i1: oldRuns[i].i1,
+            headR: 0.62,
+            grow: (1 - fadeOut) * 0.45,
+            alphaMul: fadeOut * 0.9,
+          });
+        }
+      }
+      // 盘起来的九宫格慢慢显形，最外一圈收笔
+      var fadeIn = Math.min(1, p * 1.9);
+      var coilRuns = snakeRuns();
+      for (var j = 0; j < coilRuns.length; j++) {
+        drawTrailRun(smoothPoints(coilRuns[j].pts, 2), color, {
+          n: snake.length,
+          i0: coilRuns[j].i0,
+          i1: coilRuns[j].i1,
+          headR: 0.62,
+          grow: -0.2,
+          tailPow: 1.6,
+          alphaMul: 0.3 + fadeIn * 0.62,
+        });
+      }
+      if (coilRuns.length && coilRuns[0].pts.length) {
+        var headPts = smoothPoints(coilRuns[0].pts, 2);
+        drawHead(headPts[0], color, 0.12, 0.35 + fadeIn * 0.6);
+        drawEyes(headPts[0]);
+      }
+    }
+
     function draw(ts) {
       if (!cell) return;
       drawGrid();
@@ -1154,8 +1371,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       drawFood(ts);
       if (phase === 'dying') {
         drawDeath(ts);
+      } else if (phase === 'digest') {
+        drawDigest();
+        if (humming) drawNotes(ts);
       } else if (phase !== 'dead' && phase !== 'won') {
         drawSnake();
+        if (humming) drawNotes(ts);
       }
     }
 
@@ -1185,6 +1406,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         var now = (window.performance && performance.now) ? performance.now() : Date.now();
         if (now - death.t0 >= DIE_MS) setPhase('dead');
       }
+      if (phase === 'digest' && digest && nowMs() - digest.t0 >= DIGEST_MS) finishDigest();
       draw(ts);
     }
 
