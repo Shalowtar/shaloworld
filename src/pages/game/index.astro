@@ -114,15 +114,15 @@ if (GAMES.length) {
                     {game.href && (
                       <div class="game-card-actions">
                         {game.slug === 'minesweeper' && (
-                          <button
+                          <a
                             class="game-offline"
-                            type="button"
-                            data-offline-url={game.href}
-                            aria-label="将扫墨下载到本地，下载后断网也能玩"
-                            title="下载后可断网游玩"
+                            href="/offline/saomo.html"
+                            download="扫墨.html"
+                            aria-label="下载扫墨单文件离线版，可在任意浏览器打开"
+                            title="下载一个单文件离线版，约 6 MB，可复制到其他浏览器打开"
                           >
                             离线下载
-                          </button>
+                          </a>
                         )}
                         <a class="game-play" href={game.href}>
                           开始 →
@@ -330,6 +330,9 @@ if (GAMES.length) {
   }
 
   .game-offline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-width: 70px;
     padding: 4px 9px;
     border: 1px solid var(--rule);
@@ -340,29 +343,13 @@ if (GAMES.length) {
     line-height: 1.55;
     letter-spacing: 0.04em;
     white-space: nowrap;
+    text-decoration: none;
     cursor: pointer;
   }
 
   .game-offline:hover {
     border-color: var(--ink);
     color: var(--ink);
-  }
-
-  .game-offline.is-busy {
-    border-color: var(--accent);
-    color: var(--accent);
-    cursor: progress;
-  }
-
-  .game-offline.is-ready {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-    color: var(--accent);
-  }
-
-  .game-offline.is-error {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 
   .game-play {
@@ -467,155 +454,29 @@ if (GAMES.length) {
     }
   }
 </style>
+
 <script is:inline>
+  // 旧版离线缓存按浏览器隔离，换浏览器就失效；访问游戏页时顺手清掉，改用可下载的单文件。
   (function () {
-    const buttons = Array.from(document.querySelectorAll('.game-offline[data-offline-url]'));
-    if (!buttons.length) return;
-
-    const supported = 'serviceWorker' in navigator && 'caches' in window;
-    const offlineCacheName = 'shaloworld-offline-v3-2026-12-01';
-    const states = ['is-busy', 'is-ready', 'is-error'];
-
-    function setState(button, state, text) {
-      button.dataset.state = state;
-      button.classList.remove(...states);
-      if (state !== 'idle') button.classList.add('is-' + state);
-      button.textContent = text;
-      button.disabled = state === 'busy' || state === 'unsupported';
-      button.setAttribute('aria-busy', state === 'busy' ? 'true' : 'false');
+    if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+      navigator.serviceWorker.getRegistrations()
+        .then(function (registrations) {
+          registrations.forEach(function (registration) {
+            registration.unregister().catch(function () {});
+          });
+        })
+        .catch(function () {});
     }
-
-    function hasCache(url) {
-      return caches.open(offlineCacheName).then(function (cache) {
-        return cache.match(url);
-      }).then(Boolean).catch(function () {
-        return false;
-      });
+    if ('caches' in window) {
+      caches.keys()
+        .then(function (keys) {
+          keys.filter(function (key) {
+            return key.indexOf('shaloworld-offline-') === 0;
+          }).forEach(function (key) {
+            caches.delete(key).catch(function () {});
+          });
+        })
+        .catch(function () {});
     }
-
-    function waitForActivation(registration) {
-      const worker = registration.installing || registration.waiting;
-      if (!worker) return Promise.resolve();
-      if (worker.state === 'activated') return Promise.resolve();
-      return new Promise(function (resolve, reject) {
-        function check() {
-          if (worker.state === 'activated') {
-            worker.removeEventListener('statechange', check);
-            resolve();
-          } else if (worker.state === 'redundant') {
-            worker.removeEventListener('statechange', check);
-            reject(new Error('Service Worker 安装失败'));
-          }
-        }
-        worker.addEventListener('statechange', check);
-      });
-    }
-
-    async function download(button, url) {
-      if (button.dataset.state === 'busy' || button.dataset.state === 'unsupported') return;
-      if (!navigator.onLine) {
-        if (button.dataset.state === 'ready') {
-          button.title = '已离线，断网也能玩';
-          return;
-        }
-        setState(button, 'error', '需联网');
-        button.title = '请联网后再点离线下载';
-        return;
-      }
-
-      let closed = false;
-      let timer = null;
-      let channel = null;
-
-      function stopTimer() {
-        if (timer) {
-          clearTimeout(timer);
-          timer = null;
-        }
-      }
-
-      function armTimer() {
-        stopTimer();
-        timer = setTimeout(function () {
-          fail('下载超时，请检查网络后重试');
-        }, 30000);
-      }
-
-      function fail(message) {
-        if (closed) return;
-        closed = true;
-        stopTimer();
-        if (channel) {
-          channel.port1.close();
-          channel = null;
-        }
-        setState(button, 'error', '重试');
-        button.title = message || '下载失败，请联网后重试';
-      }
-
-      function finish() {
-        if (closed) return;
-        closed = true;
-        stopTimer();
-        if (channel) {
-          channel.port1.close();
-          channel = null;
-        }
-        setState(button, 'ready', '已离线');
-        button.title = '已离线；点击可重新下载';
-      }
-
-      setState(button, 'busy', '准备中…');
-      button.title = '正在准备离线缓存';
-      armTimer();
-
-      try {
-        const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-        await registration.update().catch(function () {});
-        await waitForActivation(registration);
-        const active = registration.active || navigator.serviceWorker.controller;
-        if (!active) throw new Error('Service Worker 还没有启动');
-
-        channel = new MessageChannel();
-        channel.port1.onmessage = function (event) {
-          if (closed) return;
-          const data = event.data || {};
-          if (data.type === 'progress') {
-            if (data.phase === 'download' && data.total) {
-              setState(button, 'busy', '缓存 ' + data.done + '/' + data.total);
-              button.title = '正在缓存 ' + data.done + ' / ' + data.total;
-            }
-            armTimer();
-          } else if (data.type === 'ready') {
-            finish();
-          } else if (data.type === 'error') {
-            fail(data.message || '离线下载失败');
-          }
-        };
-        active.postMessage({ type: 'CACHE_GAME', gameUrl: url }, [channel.port2]);
-      } catch (error) {
-        fail(error && error.message ? error.message : '离线下载失败');
-      }
-    }
-
-    buttons.forEach(function (button) {
-      const url = button.dataset.offlineUrl;
-      if (!supported) {
-        setState(button, 'unsupported', '不支持');
-        button.title = '当前浏览器不支持离线缓存';
-        return;
-      }
-      if (navigator.serviceWorker.controller) {
-        hasCache(url).then(function (hit) {
-          if (hit) {
-            setState(button, 'ready', '已离线');
-            button.title = '已离线；点击可重新下载';
-          }
-        });
-      }
-      button.addEventListener('click', function () {
-        download(button, url);
-      });
-    });
   })();
 </script>
