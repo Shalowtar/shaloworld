@@ -80,6 +80,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         <div class="mine-actions">
           <button class="mine-btn" id="flag-mode" type="button" aria-pressed="false">泼朱</button>
           <button class="mine-btn" id="dry-mode" type="button" aria-pressed="false">缺朱模式</button>
+          <button class="mine-btn" id="memory-mode" type="button" aria-pressed="false">记性不好</button>
           <button class="mine-btn mine-btn-primary" id="reset" type="button">重开</button>
         </div>
       </div>
@@ -95,6 +96,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <p class="mine-help">
         左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。切到「泼朱」后，点击或鼠标左键泼朱。
         <span class="mode-note">缺朱模式：泼出的朱墨会在约 5 秒内慢慢向下流走并淡去，记得及时补泼。</span>
+        <span class="mode-note">记性不好：每 10 秒随机挑一个已翻开的数字，先乱跳约 2 秒，再溃散消失；溃散后这一格不再连开。</span>
       </p>
     </section>
   </div>
@@ -315,10 +317,13 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
     .mine-actions {
       width: 100%;
+      gap: 6px;
     }
 
     .mine-actions .mine-btn {
       flex: 1;
+      padding-left: 5px;
+      padding-right: 5px;
     }
 
     .mine-status {
@@ -419,6 +424,23 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       from { opacity: 1; }
       to { opacity: 0; }
     }
+
+    .num-glyph.is-jittering {
+      animation: none;
+    }
+
+    .num-glyph.is-dissolving {
+      animation: num-fade-away 700ms linear forwards;
+    }
+
+    .num-burst {
+      display: none;
+    }
+
+    @keyframes num-fade-away {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
   }
 
   .mine-cell.is-mine {
@@ -461,6 +483,95 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   .mine-cell.num-7 { color: #5c4a35; }
   .mine-cell.num-8 { color: #2b251d; }
 
+  .num-glyph {
+    display: inline-block;
+    line-height: 1;
+  }
+
+  .num-glyph.is-jittering,
+  .num-glyph.is-dissolving {
+    will-change: transform, opacity, filter;
+  }
+
+  .num-glyph.is-jittering {
+    animation: num-jitter 180ms ease-in-out infinite;
+  }
+
+  @keyframes num-jitter {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    25% { transform: translate(-1px, 1px) rotate(-3deg); }
+    50% { transform: translate(1px, -1px) rotate(2deg); }
+    75% { transform: translate(-1px, -1px) rotate(-1deg); }
+    100% { transform: translate(1px, 1px) rotate(0deg); }
+  }
+
+  .num-glyph.is-dissolving {
+    animation: num-scatter 700ms cubic-bezier(0.2, 0.55, 0.3, 1) forwards;
+  }
+
+  @keyframes num-scatter {
+    0% {
+      transform: translate(0, 0) scale(1);
+      opacity: 1;
+      filter: blur(0);
+      text-shadow: 0 0 0 currentColor;
+    }
+    30% {
+      transform: translate(-1px, -2px) scale(1.05);
+      opacity: 0.92;
+      filter: blur(0.4px);
+      text-shadow: 2px -2px 3px currentColor, -2px 2px 3px currentColor;
+    }
+    65% {
+      transform: translate(1px, -5px) scale(1.25);
+      opacity: 0.55;
+      filter: blur(2.5px);
+      text-shadow: 5px -6px 6px currentColor, -5px 5px 6px currentColor;
+    }
+    100% {
+      transform: translate(2px, -9px) scale(1.5);
+      opacity: 0;
+      filter: blur(6px);
+      text-shadow: 9px -10px 8px currentColor, -8px 8px 8px currentColor;
+    }
+  }
+
+  .mine-cell.is-num-fading,
+  .mine-cell.is-num-dissolving {
+    background: #f3e6cf;
+  }
+
+  .num-burst {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--size);
+    height: var(--size);
+    margin-left: var(--half);
+    margin-top: var(--half);
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.55;
+    pointer-events: none;
+    animation: num-burst 600ms cubic-bezier(0.2, 0.6, 0.3, 1) var(--delay) forwards;
+  }
+
+  @keyframes num-burst {
+    0% {
+      transform: translate(0, 0) scale(1);
+      opacity: 0.58;
+      filter: blur(0.2px);
+    }
+    60% {
+      opacity: 0.4;
+    }
+    100% {
+      transform: translate(var(--dx), var(--dy)) scale(0.4);
+      opacity: 0;
+      filter: blur(1.5px);
+    }
+  }
+
   @media (hover: hover) {
     .mine-cell:not(.is-revealed):not(.is-flagged):hover {
       background: #f7f0e2;
@@ -488,6 +599,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     const levelMetaEl = document.getElementById('level-meta');
     const flagBtn = document.getElementById('flag-mode');
     const dryBtn = document.getElementById('dry-mode');
+    const memoryBtn = document.getElementById('memory-mode');
     const resetBtn = document.getElementById('reset');
     const levelButtons = Array.from(document.querySelectorAll('.level-btn'));
 
@@ -540,8 +652,15 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     let exploded = -1;
     let flagMode = false;
     let dryMode = false;
+    let memoryMode = false;
     const DRY_LIFETIME = 5000;
     const dryTimers = new Map();
+    const MEMORY_INTERVAL = 10000;
+    const MEMORY_JITTER = 2000;
+    const MEMORY_DISSOLVE = 700;
+    const MEMORY_FLICKER = 90;
+    let memoryTimer = null;
+    const memoryCellTimers = new Map();
 
     function formatTime(seconds) {
       const safe = Math.max(0, Number(seconds) || 0);
@@ -590,6 +709,174 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       flagBtn.setAttribute('aria-pressed', flagMode ? 'true' : 'false');
       flagBtn.textContent = flagMode ? '泼朱：开' : '泼朱';
       board.dataset.flagMode = flagMode ? 'true' : 'false';
+    }
+
+    function resetStatusText() {
+      if (dryMode && memoryMode) {
+        return '缺朱模式与记性不好已开。点开第一格开始。';
+      }
+      if (dryMode) return '缺朱模式已开。点开第一格开始，朱墨会慢慢流走。';
+      if (memoryMode) return '记性不好已开。点开第一格开始，数字会隔一会儿自己忘掉。';
+      return '点开第一格开始。左键翻开，右键泼朱。';
+    }
+
+    function clearMemoryCellTimer(index) {
+      const timer = memoryCellTimers.get(index);
+      if (!timer) return;
+      if (timer.flicker) window.clearInterval(timer.flicker);
+      if (timer.jitterEnd) window.clearTimeout(timer.jitterEnd);
+      if (timer.hideEnd) window.clearTimeout(timer.hideEnd);
+      memoryCellTimers.delete(index);
+    }
+
+    function clearAllMemoryCellTimers() {
+      memoryCellTimers.forEach(function (timer) {
+        if (timer.flicker) window.clearInterval(timer.flicker);
+        if (timer.jitterEnd) window.clearTimeout(timer.jitterEnd);
+        if (timer.hideEnd) window.clearTimeout(timer.hideEnd);
+      });
+      memoryCellTimers.clear();
+    }
+
+    function memoryCandidates() {
+      const list = [];
+      for (let i = 0; i < cells.length; i += 1) {
+        const cell = cells[i];
+        if (
+          cell.revealed &&
+          !cell.mine &&
+          cell.adj > 0 &&
+          !cell.numHidden &&
+          !cell.numFading &&
+          !cell.numDissolving
+        ) {
+          list.push(i);
+        }
+      }
+      return list;
+    }
+
+    function startMemoryFade(index) {
+      const cell = cells[index];
+      if (
+        !cell ||
+        !memoryMode ||
+        state !== 'playing' ||
+        !cell.revealed ||
+        cell.mine ||
+        cell.adj === 0 ||
+        cell.numHidden ||
+        cell.numFading ||
+        cell.numDissolving
+      ) {
+        return;
+      }
+
+      clearMemoryCellTimer(index);
+      cell.numFading = true;
+      cell.numDissolving = false;
+      cell.numFadingAt = Date.now();
+      cell.numRandom = randomInt(8) + 1;
+      updateCell(index);
+
+      const flicker = window.setInterval(function () {
+        const latest = cells[index];
+        if (!latest || !latest.numFading || latest.numDissolving || latest.numHidden) return;
+        latest.numRandom = randomInt(8) + 1;
+        paintFadingNumber(index);
+      }, MEMORY_FLICKER);
+
+      const jitterEnd = window.setTimeout(function () {
+        const latest = cells[index];
+        if (!latest || !latest.numFading) return;
+        const entry = memoryCellTimers.get(index);
+        if (entry && entry.flicker) {
+          window.clearInterval(entry.flicker);
+          entry.flicker = null;
+        }
+        latest.numFading = false;
+        latest.numDissolving = true;
+        updateCell(index);
+        spawnNumBurst(index);
+      }, MEMORY_JITTER);
+
+      const hideEnd = window.setTimeout(function () {
+        const latest = cells[index];
+        if (!latest) return;
+        latest.numFading = false;
+        latest.numDissolving = false;
+        latest.numHidden = true;
+        latest.numRandom = 0;
+        clearMemoryCellTimer(index);
+        updateCell(index);
+      }, MEMORY_JITTER + MEMORY_DISSOLVE);
+
+      memoryCellTimers.set(index, {
+        flicker: flicker,
+        jitterEnd: jitterEnd,
+        hideEnd: hideEnd
+      });
+    }
+
+    function memoryTick() {
+      if (!memoryMode || state !== 'playing') return;
+      const list = memoryCandidates();
+      if (!list.length) return;
+      startMemoryFade(list[randomInt(list.length)]);
+    }
+
+    function startMemoryCycle() {
+      if (!memoryMode || memoryTimer !== null || state !== 'playing') return;
+      memoryTimer = window.setInterval(memoryTick, MEMORY_INTERVAL);
+    }
+
+    function stopMemoryCycle() {
+      if (memoryTimer === null) return;
+      window.clearInterval(memoryTimer);
+      memoryTimer = null;
+    }
+
+    function stopMemoryForGameOver() {
+      stopMemoryCycle();
+      clearAllMemoryCellTimers();
+      for (let i = 0; i < cells.length; i += 1) {
+        cells[i].numFading = false;
+        cells[i].numDissolving = false;
+        cells[i].numFadingAt = 0;
+      }
+    }
+
+    function setMemoryMode(next) {
+      if (next === memoryMode) return;
+      memoryMode = next;
+      memoryBtn.setAttribute('aria-pressed', memoryMode ? 'true' : 'false');
+      memoryBtn.textContent = memoryMode ? '记性：开' : '记性不好';
+      board.dataset.memoryMode = memoryMode ? 'true' : 'false';
+      shell.dataset.memoryMode = memoryMode ? 'true' : 'false';
+
+      if (!memoryMode) {
+        stopMemoryCycle();
+        clearAllMemoryCellTimers();
+        for (let i = 0; i < cells.length; i += 1) {
+          cells[i].numFading = false;
+          cells[i].numDissolving = false;
+          cells[i].numFadingAt = 0;
+          cells[i].numHidden = false;
+          cells[i].numRandom = 0;
+        }
+        updateBoard();
+        if (state === 'ready' || state === 'playing') {
+          setStatus('记性不好已关，数字都回来了。');
+        }
+        return;
+      }
+
+      startMemoryCycle();
+      if (state === 'ready') {
+        setStatus('记性不好已开。点开第一格开始，数字会隔一会儿自己忘掉。');
+      } else if (state === 'playing') {
+        setStatus('记性不好：每 10 秒会有一个数字乱跳，约 2 秒后溃散。');
+      }
     }
 
     function clearDryTimer(index) {
@@ -879,10 +1166,18 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     }
 
+    const NUMBER_CLASSES = ['num-1', 'num-2', 'num-3', 'num-4', 'num-5', 'num-6', 'num-7', 'num-8'];
+
     function cellLabel(cell) {
       if (cell.revealed) {
         if (cell.mine) return '墨';
-        return cell.adj > 0 ? cell.adj + ' 颗墨' : '空白格';
+        if (cell.adj > 0) {
+          if (cell.numFading) return '数字正在乱跳';
+          if (cell.numDissolving) return '数字正在溃散';
+          if (cell.numHidden) return '数字已溃散';
+          return cell.adj + ' 颗墨';
+        }
+        return '空白格';
       }
       if (cell.flagged) return cell.dripping ? '朱墨正在流走' : '已泼朱';
       return '未翻开';
@@ -915,8 +1210,19 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
           mark = MINE_MARK;
           label = '墨';
         } else if (cell.adj > 0) {
-          className += ' num-' + cell.adj;
-          text = String(cell.adj);
+          const shown = cell.numFading || cell.numDissolving ? cell.numRandom || cell.adj : cell.adj;
+          className += ' num-' + shown;
+          if (cell.numFading) className += ' is-num-fading';
+          if (cell.numDissolving) className += ' is-num-dissolving';
+          if (cell.numHidden) {
+            className += ' is-num-gone';
+            text = '';
+          } else {
+            let glyphClass = 'num-glyph';
+            if (cell.numFading) glyphClass += ' is-jittering';
+            if (cell.numDissolving) glyphClass += ' is-dissolving';
+            text = '<span class="' + glyphClass + '">' + shown + '</span>';
+          }
         }
       } else if (cell.flagged) {
         className += ' is-flagged';
@@ -941,10 +1247,51 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (mark) {
         el.innerHTML = mark;
       } else {
-        el.textContent = text;
+        el.innerHTML = text;
       }
       if (state === 'won' && cell.mine) label = '墨';
       el.setAttribute('aria-label', '第' + row + '行第' + col + '列，' + label);
+    }
+
+    function paintFadingNumber(index) {
+      const el = board.children[index];
+      const cell = cells[index];
+      if (!el || !cell) return;
+      const shown = cell.numRandom || cell.adj;
+      for (let i = 0; i < NUMBER_CLASSES.length; i += 1) {
+        el.classList.remove(NUMBER_CLASSES[i]);
+      }
+      el.classList.add('num-' + shown);
+      const glyph = el.querySelector('.num-glyph');
+      if (!glyph) {
+        updateCell(index);
+        return;
+      }
+      glyph.textContent = String(shown);
+    }
+
+    function spawnNumBurst(index) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const el = board.children[index];
+      if (!el) return;
+      const count = 12;
+      for (let i = 0; i < count; i += 1) {
+        const dot = document.createElement('i');
+        dot.className = 'num-burst';
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 10 + Math.random() * 18;
+        const size = 2 + Math.random() * 3;
+        dot.style.setProperty('--dx', Math.round(Math.cos(angle) * distance) + 'px');
+        dot.style.setProperty('--dy', Math.round(Math.sin(angle) * distance) + 'px');
+        dot.style.setProperty('--size', size.toFixed(1) + 'px');
+        dot.style.setProperty('--half', (-size / 2).toFixed(1) + 'px');
+        dot.style.setProperty('--delay', Math.round(Math.random() * 120) + 'ms');
+        el.appendChild(dot);
+      }
+      window.setTimeout(function () {
+        const dots = el.querySelectorAll('.num-burst');
+        for (let i = 0; i < dots.length; i += 1) dots[i].remove();
+      }, 850);
     }
 
     function updateBoard() {
@@ -966,7 +1313,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
       board.dataset.flagMode = flagMode ? 'true' : 'false';
       board.dataset.dryMode = dryMode ? 'true' : 'false';
+      board.dataset.memoryMode = memoryMode ? 'true' : 'false';
       shell.dataset.dryMode = dryMode ? 'true' : 'false';
+      shell.dataset.memoryMode = memoryMode ? 'true' : 'false';
       layoutBoard();
     }
 
@@ -997,6 +1346,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       flags = 0;
       cells = [];
       clearAllDryTimers();
+      stopMemoryCycle();
+      clearAllMemoryCellTimers();
       for (let i = 0; i < rows * cols; i += 1) {
         cells.push({
           mine: false,
@@ -1004,18 +1355,19 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
           revealed: false,
           flagged: false,
           dripping: false,
-          drippingAt: 0
+          drippingAt: 0,
+          numHidden: false,
+          numFading: false,
+          numDissolving: false,
+          numFadingAt: 0,
+          numRandom: 0
         });
       }
       buildBoard();
       boardWrap.scrollLeft = 0;
       updateHud();
       updateLevelUi();
-      setStatus(
-        dryMode
-          ? '缺朱模式已开。点开第一格开始，朱墨会慢慢流走。'
-          : '点开第一格开始。左键翻开，右键泼朱。'
-      );
+      setStatus(resetStatusText());
       updateBoard();
     }
 
@@ -1032,6 +1384,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       exploded = index;
       stopTimer();
       clearAllDryTimers();
+      stopMemoryForGameOver();
       for (let i = 0; i < cells.length; i += 1) {
         cells[i].dripping = false;
         cells[i].drippingAt = 0;
@@ -1053,6 +1406,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       stopTimer();
       recordBest();
       clearAllDryTimers();
+      stopMemoryForGameOver();
       for (let i = 0; i < cells.length; i += 1) {
         cells[i].dripping = false;
         cells[i].drippingAt = 0;
@@ -1088,6 +1442,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     function chord(index) {
       const cell = cells[index];
       if (!cell.revealed || cell.adj === 0) return;
+      if (cell.numHidden || cell.numFading || cell.numDissolving) return;
       const around = neighbors(index);
       let flagCount = 0;
       for (let i = 0; i < around.length; i += 1) {
@@ -1160,6 +1515,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         generated = true;
         state = 'playing';
         startTimer();
+        startMemoryCycle();
         setStatus('墨已经埋好。左键继续翻，右键泼朱。');
       }
 
@@ -1193,6 +1549,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     });
     dryBtn.addEventListener('click', function () {
       setDryMode(!dryMode);
+    });
+    memoryBtn.addEventListener('click', function () {
+      setMemoryMode(!memoryMode);
     });
     levelButtons.forEach(function (button) {
       button.addEventListener('click', function () {
