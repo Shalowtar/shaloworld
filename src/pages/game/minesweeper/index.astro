@@ -81,7 +81,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
           <button class="mine-btn" id="flag-mode" type="button" aria-pressed="false">泼朱</button>
           <button class="mine-btn" id="dry-mode" type="button" aria-pressed="false">缺朱模式</button>
           <button class="mine-btn" id="memory-mode" type="button" aria-pressed="false">记性不好</button>
-          <button class="mine-btn mine-btn-primary" id="reset" type="button">重开</button>
+          <button class="mine-btn mine-btn-primary" id="reset" type="button" aria-keyshortcuts="R">重开</button>
         </div>
       </div>
 
@@ -94,7 +94,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       </div>
 
       <p class="mine-help">
-        左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。切到「泼朱」后，点击或鼠标左键泼朱。
+        左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。切到「泼朱」后，点击或鼠标左键泼朱。按 R 重开。
         <span class="mode-note">缺朱模式：泼出的朱墨会在约 5 秒内慢慢向下流走并淡去，记得及时补泼。</span>
         <span class="mode-note">记性不好：每 5 秒随机挑一个已翻开的数字，先乱跳约 2 秒，再溃散消失；溃散后这一格不再连开。</span>
       </p>
@@ -152,8 +152,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   }
 
   .level-btn[aria-pressed='true'] {
-    border-color: var(--ink);
-    background: var(--ink);
+    border-color: var(--accent);
+    background: var(--accent);
     color: #f4efe2;
   }
 
@@ -228,9 +228,14 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   }
 
   .mine-btn-primary {
-    border-color: var(--ink);
-    background: var(--ink);
+    border-color: var(--accent);
+    background: var(--accent);
     color: #f4efe2;
+  }
+
+  .mine-btn-primary:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 86%, #100d08);
   }
 
   .mine-btn[aria-pressed='true'] {
@@ -1563,8 +1568,14 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (event.repeat) return;
       if (event.key === 'f' || event.key === 'F') {
         setFlagMode(!flagMode);
+        event.preventDefault();
+        return;
+      }
+      if (event.key === 'r' || event.key === 'R' || event.code === 'KeyR') {
+        resetGame();
         event.preventDefault();
       }
     });
