@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="扫雷游戏封面">
+  <defs>
+    <linearGradient id="ms-paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eee7d8"/>
+      <stop offset="0.6" stop-color="#e7decc"/>
+      <stop offset="1" stop-color="#ded3bd"/>
+    </linearGradient>
+    <pattern id="ms-tiles" width="90" height="90" patternUnits="userSpaceOnUse" x="395" y="95">
+      <rect width="90" height="90" fill="#efe7d7" stroke="#b7a88f" stroke-width="2"/>
+      <path d="M5 5H85" stroke="#fffdf6" stroke-width="2" opacity="0.7"/>
+      <path d="M5 85H85" stroke="#b2a085" stroke-width="2" opacity="0.5"/>
+      <path d="M5 5V85" stroke="#fffdf6" stroke-width="2" opacity="0.55"/>
+      <path d="M85 5V85" stroke="#b2a085" stroke-width="2" opacity="0.45"/>
+    </pattern>
+    <radialGradient id="ms-vig" cx="48%" cy="45%" r="75%">
+      <stop offset="0.45" stop-color="#2b241b" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2b241b" stop-opacity="0.13"/>
+    </radialGradient>
+    <filter id="ms-grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" result="n"/>
+      <feColorMatrix in="n" type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.032"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#ms-paper)"/>
+  <path d="M140 150H330" stroke="#943726" stroke-width="5" opacity="0.85"/>
+  <path d="M140 170H246" stroke="#17130e" stroke-width="2" opacity="0.35"/>
+
+  <rect x="395" y="95" width="810" height="810" fill="url(#ms-tiles)"/>
+
+  <!-- 已翻开的格子 -->
+  <g>
+    <rect x="396" y="96" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="486" y="96" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="576" y="96" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="396" y="186" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="486" y="186" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="576" y="186" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="396" y="276" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="486" y="276" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="576" y="276" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="396" y="366" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="486" y="366" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="486" y="456" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="576" y="456" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="666" y="456" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="396" y="636" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="486" y="636" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="396" y="726" width="88" height="88" fill="#ddd2bd"/>
+    <rect x="486" y="726" width="88" height="88" fill="#ddd2bd"/>
+  </g>
+
+  <!-- 数字 -->
+  <g font-family="Georgia, 'Times New Roman', serif" font-weight="700" text-anchor="middle">
+    <text x="530" y="150" font-size="34" fill="#35544a">1</text>
+    <text x="620" y="150" font-size="34" fill="#943726">2</text>
+    <text x="440" y="240" font-size="34" fill="#35544a">1</text>
+    <text x="530" y="240" font-size="34" fill="#35544a">1</text>
+    <text x="620" y="240" font-size="34" fill="#35544a">1</text>
+    <text x="440" y="330" font-size="34" fill="#35544a">1</text>
+    <text x="530" y="330" font-size="34" fill="#943726">2</text>
+    <text x="620" y="330" font-size="34" fill="#6e5a3e">3</text>
+    <text x="530" y="420" font-size="34" fill="#943726">2</text>
+    <text x="620" y="510" font-size="34" fill="#3f5663">3</text>
+    <text x="440" y="700" font-size="34" fill="#35544a">1</text>
+    <text x="530" y="700" font-size="34" fill="#943726">2</text>
+    <text x="440" y="790" font-size="34" fill="#35544a">1</text>
+  </g>
+
+  <!-- 旗子 -->
+  <g transform="translate(710 410)">
+    <path d="M0 -34 L32 -22 L0 -10 Z" fill="#943726"/>
+    <line x1="0" y1="-36" x2="0" y2="34" stroke="#17130e" stroke-width="5"/>
+    <rect x="-24" y="31" width="48" height="7" fill="#17130e"/>
+  </g>
+  <g transform="translate(980 590)">
+    <path d="M0 -34 L32 -22 L0 -10 Z" fill="#943726"/>
+    <line x1="0" y1="-36" x2="0" y2="34" stroke="#17130e" stroke-width="5"/>
+    <rect x="-24" y="31" width="48" height="7" fill="#17130e"/>
+  </g>
+
+  <!-- 地雷 -->
+  <g transform="translate(845 740)">
+    <circle r="25" fill="#17130e"/>
+    <g stroke="#17130e" stroke-width="6">
+      <line x1="0" y1="-38" x2="0" y2="38"/>
+      <line x1="-38" y1="0" x2="38" y2="0"/>
+      <line x1="-27" y1="-27" x2="27" y2="27"/>
+      <line x1="27" y1="-27" x2="-27" y2="27"/>
+    </g>
+    <circle cx="-7" cy="-8" r="5" fill="#943726"/>
+  </g>
+
+  <rect width="1600" height="1000" fill="url(#ms-vig)"/>
+  <rect width="1600" height="1000" filter="url(#ms-grain)" opacity="0.5"/>
+  <rect x="16" y="16" width="1568" height="968" fill="none" stroke="#9f9078" stroke-width="2" opacity="0.55"/>
+</svg>

@@ -18,4 +18,15 @@ export interface Game {
   href?: string;
 }
 
-export const GAMES: Game[] = [];
+export const GAMES: Game[] = [
+  {
+    slug: 'minesweeper',
+    name: '扫雷',
+    category: '解谜',
+    summary: '三档难度扫雷。左键翻开，右键插旗；数字周围的旗子插够数，再左键数字格，就能一次翻开周围。',
+    tags: ['扫雷', '逻辑'],
+    status: '可游玩',
+    cover: '/images/games/minesweeper.svg',
+    href: '/game/minesweeper/',
+  },
+];
