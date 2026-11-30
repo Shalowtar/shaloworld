@@ -568,6 +568,40 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       return result;
     }
 
+    function randomInt(max) {
+      if (max <= 1) return 0;
+      return Math.floor(Math.random() * max);
+    }
+
+    function sampleMines(pool) {
+      const shuffled = pool.slice();
+      for (let i = shuffled.length - 1; i > 0; i -= 1) {
+        const j = randomInt(i + 1);
+        const tmp = shuffled[i];
+        shuffled[i] = shuffled[j];
+        shuffled[j] = tmp;
+      }
+      return shuffled.slice(0, mineTotal);
+    }
+
+    // 给每局多抽几套落点，优先选墨团不过度挤在一起的布局：
+    // 墨数不变，但位置更散、更难预判，也不容易出现一整片 2×2 全是墨。
+    function spreadScore(mineSet) {
+      const grid = new Uint8Array(rows * cols);
+      for (let i = 0; i < mineSet.length; i += 1) grid[mineSet[i]] = 1;
+      let score = 0;
+      for (let row = 0; row < rows - 1; row += 1) {
+        for (let col = 0; col < cols - 1; col += 1) {
+          const base = row * cols + col;
+          const total =
+            grid[base] + grid[base + 1] + grid[base + cols] + grid[base + cols + 1];
+          if (total === 4) score += 7;
+          else if (total === 3) score += 2;
+        }
+      }
+      return score;
+    }
+
     function placeMines(safeIndex) {
       const safe = new Set(neighbors(safeIndex));
       safe.add(safeIndex);
@@ -575,14 +609,20 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       for (let i = 0; i < rows * cols; i += 1) {
         if (!safe.has(i)) pool.push(i);
       }
-      for (let i = pool.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        const tmp = pool[i];
-        pool[i] = pool[j];
-        pool[j] = tmp;
+
+      let chosen = [];
+      let bestScore = Infinity;
+      for (let attempt = 0; attempt < 18; attempt += 1) {
+        const candidate = sampleMines(pool);
+        const score = spreadScore(candidate);
+        if (score < bestScore || (score === bestScore && randomInt(2) === 0)) {
+          chosen = candidate;
+          bestScore = score;
+        }
       }
-      for (let i = 0; i < mineTotal && i < pool.length; i += 1) {
-        cells[pool[i]].mine = true;
+
+      for (let i = 0; i < chosen.length; i += 1) {
+        cells[chosen[i]].mine = true;
       }
       for (let i = 0; i < cells.length; i += 1) {
         if (cells[i].mine) continue;
