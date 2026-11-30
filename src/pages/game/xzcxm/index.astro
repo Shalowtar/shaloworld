@@ -1,0 +1,1136 @@
+---
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="贪吃的小朱" description="小朱贪吃小墨，吃得越多颜色越深。经典模式，三档难度，可选障碍。">
+  <div class="wrap xz-page">
+    <section class="article-top">
+      <Breadcrumb segments={[{ label: 'game', href: '/game/' }, { label: '贪吃的小朱' }]} />
+
+      <div class="article-badges">
+        <span class="badge">休闲</span>
+      </div>
+
+      <h1>贪吃的小朱</h1>
+
+      <p class="standfirst">
+        小朱爱吃墨。每吃一颗小墨，身子长一截，颜色也深一层。不过它有个分寸——最多深到偏暗的朱色，再深就和墨分不清了。
+      </p>
+
+      <div class="article-meta">
+        <span id="xz-meta">经典 · 21 × 21 · 中等</span>
+        <span>方向键 / WASD / 滑动</span>
+      </div>
+    </section>
+
+    <section class="xz-shell" id="xz-shell" data-phase="ready" aria-label="贪吃的小朱">
+      <div class="mode-bar" role="group" aria-label="玩法模式">
+        <button class="mode-tab" type="button" data-mode="classic" aria-pressed="true">
+          <span class="mode-tab-name">经典</span>
+          <span class="mode-tab-note">吃墨长身</span>
+        </button>
+        <button class="mode-tab" type="button" data-mode="paint" aria-pressed="false" disabled>
+          <span class="mode-tab-name">涂地</span>
+          <span class="mode-tab-note">筹备中</span>
+        </button>
+        <button class="mode-tab" type="button" data-mode="lines" aria-pressed="false" disabled>
+          <span class="mode-tab-name">消行</span>
+          <span class="mode-tab-note">筹备中</span>
+        </button>
+      </div>
+
+      <div class="xz-hud">
+        <div class="xz-stats" aria-label="游戏状态">
+          <div class="stat">
+            <span>吃了</span>
+            <strong id="xz-score">00</strong>
+          </div>
+          <div class="stat">
+            <span>长度</span>
+            <strong id="xz-length">03</strong>
+          </div>
+          <div class="stat">
+            <span>最佳</span>
+            <strong id="xz-best">--</strong>
+          </div>
+        </div>
+
+        <div class="xz-actions">
+          <div class="picker" data-picker="difficulty">
+            <button class="xz-btn" id="difficulty-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="difficulty-options">难度 · 中等</button>
+            <div class="picker-options" id="difficulty-options" role="group" aria-label="选择难度" hidden>
+              <button class="picker-option" type="button" data-difficulty="easy" aria-pressed="false">
+                <span class="picker-label">简单</span>
+                <span class="picker-note">慢</span>
+              </button>
+              <button class="picker-option" type="button" data-difficulty="medium" aria-pressed="true">
+                <span class="picker-label">中等</span>
+                <span class="picker-note">稳</span>
+              </button>
+              <button class="picker-option" type="button" data-difficulty="hard" aria-pressed="false">
+                <span class="picker-label">困难</span>
+                <span class="picker-note">快</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="picker picker--end" data-picker="obstacle">
+            <button class="xz-btn" id="obstacle-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="obstacle-options">障碍 · 无</button>
+            <div class="picker-options" id="obstacle-options" role="group" aria-label="选择障碍" hidden>
+              <button class="picker-option" type="button" data-obstacle="none" aria-pressed="true">
+                <span class="picker-label">无</span>
+                <span class="picker-note">空场</span>
+              </button>
+              <button class="picker-option" type="button" data-obstacle="loose" aria-pressed="false">
+                <span class="picker-label">散石</span>
+                <span class="picker-note">随机</span>
+              </button>
+              <button class="picker-option" type="button" data-obstacle="lattice" aria-pressed="false">
+                <span class="picker-label">石阵</span>
+                <span class="picker-note">对称</span>
+              </button>
+            </div>
+          </div>
+
+          <button class="xz-btn" id="xz-pause" type="button">暂停</button>
+          <button class="xz-btn xz-btn-primary" id="xz-reset" type="button" aria-keyshortcuts="R">重开</button>
+        </div>
+      </div>
+
+      <p class="xz-status" id="xz-status" role="status" aria-live="polite">
+        小朱在等墨。点棋盘或按空格开始。
+      </p>
+
+      <div class="board-wrap" id="board-wrap">
+        <canvas id="snake-canvas" width="441" height="441" aria-label="小朱与小墨的游戏画面"></canvas>
+        <div class="xz-overlay" id="xz-overlay">
+          <p class="overlay-kicker" id="overlay-kicker">准备</p>
+          <h2 id="overlay-title">小朱在等墨</h2>
+          <p class="overlay-text" id="overlay-text">点一下棋盘，或者按空格。</p>
+          <button class="xz-start" id="xz-start" type="button">开始</button>
+        </div>
+      </div>
+
+      <p class="xz-help">
+        方向键或 WASD 转向，手机上直接滑动；空格暂停，R 重开。
+        <span class="help-note">吃到的小墨越多，小朱越深，但最深只到偏暗的朱色，不会真变成墨。</span>
+        <span class="help-note">换难度或换障碍会直接开新的一局；最高分按难度分别记。</span>
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .xz-page {
+    max-width: 980px;
+    padding-bottom: 80px;
+  }
+
+  .xz-page h1 {
+    font-size: clamp(2.6rem, 7vw, 4.4rem);
+  }
+
+  .xz-shell {
+    margin-top: 28px;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .mode-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    padding: 15px 0 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .mode-tab {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 12px;
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    font-family: var(--font-ui);
+  }
+
+  .mode-tab:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+
+  .mode-tab[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #f4efe2;
+  }
+
+  .mode-tab:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+
+  .mode-tab-name {
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+  }
+
+  .mode-tab-note {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.03em;
+    color: var(--ink-soft);
+  }
+
+  .mode-tab[aria-pressed='true'] .mode-tab-note {
+    color: rgba(244, 239, 226, 0.7);
+  }
+
+  .xz-hud {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 16px 0 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .xz-stats {
+    display: flex;
+    align-items: flex-end;
+    gap: 30px;
+    flex-wrap: wrap;
+  }
+
+  .stat span {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.14em;
+    color: var(--ink-soft);
+  }
+
+  .stat strong {
+    display: block;
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--ink-strong);
+  }
+
+  .xz-actions {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .picker {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .picker .xz-btn {
+    width: 100%;
+    white-space: nowrap;
+  }
+
+  .picker-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 40;
+    display: flex;
+    min-width: 166px;
+    flex-direction: column;
+    padding: 4px;
+    border: 1px solid var(--rule);
+    background: var(--paper-2);
+    box-shadow: 0 10px 24px rgba(53, 42, 28, 0.13);
+  }
+
+  .picker-options[hidden] {
+    display: none;
+  }
+
+  .picker--end .picker-options {
+    right: 0;
+    left: auto;
+  }
+
+  .picker-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    width: 100%;
+    padding: 8px 9px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 0.7rem;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .picker-option + .picker-option {
+    border-top: 1px solid var(--rule-soft);
+  }
+
+  .picker-option:hover {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    color: var(--accent);
+  }
+
+  .picker-option[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    color: var(--accent);
+  }
+
+  .picker-note {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+  }
+
+  .picker-option[aria-pressed='true'] .picker-note {
+    color: var(--accent);
+  }
+
+  .xz-btn {
+    padding: 7px 11px;
+    border: 1px solid var(--rule);
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+
+  .xz-btn:hover {
+    border-color: var(--ink);
+  }
+
+  .xz-btn-primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #f4efe2;
+  }
+
+  .xz-btn-primary:hover {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 86%, #100d08);
+  }
+
+  .xz-status {
+    min-height: 1.6em;
+    margin: 13px 0 0;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: var(--ink-soft);
+  }
+
+  .xz-shell[data-phase='dead'] .xz-status,
+  .xz-shell[data-phase='won'] .xz-status {
+    color: var(--accent);
+  }
+
+  .board-wrap {
+    position: relative;
+    margin-top: 10px;
+    padding: 6px 0 14px;
+    touch-action: none;
+  }
+
+  .board-wrap canvas {
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    border: 1px solid var(--rule);
+    background: #f0e8d8;
+    box-shadow: inset 0 0 0 1px rgba(255, 253, 246, 0.5);
+  }
+
+  .xz-overlay {
+    position: absolute;
+    top: 6px;
+    bottom: 14px;
+    left: 50%;
+    display: flex;
+    width: min(100%, 560px);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    transform: translateX(-50%);
+    border: 1px solid var(--rule);
+    background: color-mix(in srgb, #f3ece0 88%, transparent);
+    backdrop-filter: blur(2px);
+    text-align: center;
+  }
+
+  .xz-overlay[hidden] {
+    display: none;
+  }
+
+  .overlay-kicker {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+  }
+
+  .xz-overlay h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.6rem;
+    color: var(--ink-strong);
+  }
+
+  .overlay-text {
+    max-width: 32em;
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.8;
+    color: var(--ink-soft);
+  }
+
+  .xz-start {
+    margin-top: 6px;
+    padding: 8px 18px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #f4efe2;
+    font-family: var(--font-ui);
+    font-size: 0.74rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+  }
+
+  .xz-start:hover {
+    background: color-mix(in srgb, var(--accent) 86%, #100d08);
+  }
+
+  .xz-help {
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule-soft);
+    font-size: 0.68rem;
+    line-height: 1.8;
+    color: var(--ink-soft);
+  }
+
+  .xz-help .help-note {
+    display: block;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
+  @media (max-width: 680px) {
+    .xz-page {
+      padding-bottom: 56px;
+    }
+
+    .mode-tab {
+      padding: 8px 9px;
+    }
+
+    .mode-tab-note {
+      font-size: 0.52rem;
+    }
+
+    .xz-hud {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .xz-stats {
+      width: 100%;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .xz-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+      gap: 6px;
+    }
+
+    .picker {
+      min-width: 0;
+    }
+
+    .xz-actions .xz-btn {
+      padding-right: 8px;
+      padding-left: 8px;
+      font-size: 0.66rem;
+      letter-spacing: 0.02em;
+    }
+
+    .xz-overlay h2 {
+      font-size: 1.3rem;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    var GRID = 21;
+    var DIFFICULTY = {
+      easy: { label: '简单', ms: 210 },
+      medium: { label: '中等', ms: 148 },
+      hard: { label: '困难', ms: 104 },
+    };
+    var OBSTACLE = {
+      none: { label: '无', count: 0 },
+      loose: { label: '散石', count: 22 },
+      lattice: { label: '石阵', count: 28 },
+    };
+    // 小朱的朱色：从浅朱出发，最多只往深处走到五成多，免得真像墨
+    var ZHU_LIGHT = [190, 88, 64];
+    var ZHU_DARK = [108, 40, 30];
+    var MAX_DARKEN = 0.55;
+    var COLOR_STEP = 22;
+
+    var canvas = document.getElementById('snake-canvas');
+    var ctx = canvas.getContext('2d');
+    var shell = document.getElementById('xz-shell');
+    var overlay = document.getElementById('xz-overlay');
+    var overlayKicker = document.getElementById('overlay-kicker');
+    var overlayTitle = document.getElementById('overlay-title');
+    var overlayText = document.getElementById('overlay-text');
+    var startBtn = document.getElementById('xz-start');
+    var statusEl = document.getElementById('xz-status');
+    var scoreEl = document.getElementById('xz-score');
+    var lengthEl = document.getElementById('xz-length');
+    var bestEl = document.getElementById('xz-best');
+    var metaEl = document.getElementById('xz-meta');
+    var pauseBtn = document.getElementById('xz-pause');
+    var resetBtn = document.getElementById('xz-reset');
+    var difficultyBtn = document.getElementById('difficulty-btn');
+    var difficultyOptions = document.getElementById('difficulty-options');
+    var obstacleBtn = document.getElementById('obstacle-btn');
+    var obstacleOptions = document.getElementById('obstacle-options');
+    var boardWrap = document.getElementById('board-wrap');
+
+    var cfg = { difficulty: 'medium', obstacle: 'none' };
+    var phase = 'ready'; // ready | playing | paused | dead | won
+    var snake = [];
+    var dir = { x: 1, y: 0 };
+    var queue = [];
+    var stones = [];
+    var food = null;
+    var score = 0;
+    var lastTick = 0;
+    var acc = 0;
+    var cell = 20;
+    var offset = 0;
+    var boardSize = 441;
+    var touchStart = null;
+
+    function pad(n) {
+      return (n < 10 ? '0' : '') + n;
+    }
+
+    function keyOf(p) {
+      return p.x + ',' + p.y;
+    }
+
+    function inBounds(p) {
+      return p.x >= 0 && p.y >= 0 && p.x < GRID && p.y < GRID;
+    }
+
+    function stoneSet() {
+      var set = {};
+      for (var i = 0; i < stones.length; i++) set[keyOf(stones[i])] = true;
+      return set;
+    }
+
+    function mix(a, b, t) {
+      return [
+        Math.round(a[0] + (b[0] - a[0]) * t),
+        Math.round(a[1] + (b[1] - a[1]) * t),
+        Math.round(a[2] + (b[2] - a[2]) * t),
+      ];
+    }
+
+    function rgb(c) {
+      return 'rgb(' + c[0] + ', ' + c[1] + ', ' + c[2] + ')';
+    }
+
+    function snap(p) {
+      return { x: Math.floor(p.x), y: Math.floor(p.y) };
+    }
+
+    /* ---------- 场地 ---------- */
+
+    function buildStones() {
+      var n = OBSTACLE[cfg.obstacle].count;
+      stones = [];
+      if (!n) return;
+      var occupied = {};
+      var mid = Math.floor(GRID / 2);
+      // 出生走廊：中间一行、中间一列，以及起点附近 3 格都不放石头
+      for (var d = 4; d < GRID - 4; d++) {
+        occupied[mid + ',' + d] = true;
+        occupied[d + ',' + mid] = true;
+      }
+      for (var y = mid - 2; y <= mid + 2; y++) {
+        for (var x = mid - 4; x <= mid + 4; x++) {
+          occupied[x + ',' + y] = true;
+        }
+      }
+
+      if (cfg.obstacle === 'loose') {
+        var guard = 0;
+        while (stones.length < n && guard < 2000) {
+          guard++;
+          var p = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
+          var k = keyOf(p);
+          if (occupied[k]) continue;
+          occupied[k] = true;
+          stones.push(p);
+        }
+        return;
+      }
+
+      // 石阵：一个象限内的几块石头，四向镜像成对称图案
+      var base = [
+        [5, 5], [5, 6], [6, 5],
+        [3, 9], [4, 9],
+        [8, 4], [9, 4],
+        [9, 8],
+      ];
+      var seen = {};
+      for (var i = 0; i < base.length; i++) {
+        var bx = base[i][0];
+        var by = base[i][1];
+        var variants = [
+          [bx, by],
+          [GRID - 1 - bx, by],
+          [bx, GRID - 1 - by],
+          [GRID - 1 - bx, GRID - 1 - by],
+        ];
+        for (var v = 0; v < variants.length; v++) {
+          var q = { x: variants[v][0], y: variants[v][1] };
+          var qk = keyOf(q);
+          if (seen[qk] || occupied[qk]) continue;
+          seen[qk] = true;
+          stones.push(q);
+        }
+      }
+    }
+
+    function spawnFood() {
+      var taken = stoneSet();
+      for (var i = 0; i < snake.length; i++) taken[keyOf(snake[i])] = true;
+      var free = [];
+      for (var y = 0; y < GRID; y++) {
+        for (var x = 0; x < GRID; x++) {
+          if (!taken[x + ',' + y]) free.push({ x: x, y: y });
+        }
+      }
+      if (!free.length) {
+        food = null;
+        return false;
+      }
+      food = free[Math.floor(Math.random() * free.length)];
+      return true;
+    }
+
+    function resetGame() {
+      var mid = Math.floor(GRID / 2);
+      snake = [
+        { x: mid, y: mid },
+        { x: mid - 1, y: mid },
+        { x: mid - 2, y: mid },
+      ];
+      dir = { x: 1, y: 0 };
+      queue = [];
+      score = 0;
+      acc = 0;
+      lastTick = 0;
+      buildStones();
+      spawnFood();
+      setPhase('ready');
+      updateHud();
+      setStatus('小朱在等墨。点棋盘或按空格开始。');
+    }
+
+    /* ---------- 状态与界面 ---------- */
+
+    function bestKey() {
+      return 'xzcxm:best:' + cfg.difficulty;
+    }
+
+    function readBest() {
+      try {
+        var raw = window.localStorage.getItem(bestKey());
+        var n = raw ? parseInt(raw, 10) : 0;
+        return n > 0 ? n : 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function saveBest(n) {
+      try {
+        window.localStorage.setItem(bestKey(), String(n));
+      } catch (e) {}
+    }
+
+    function updateHud() {
+      var best = readBest();
+      scoreEl.textContent = pad(score);
+      lengthEl.textContent = pad(snake.length);
+      bestEl.textContent = best ? pad(best) : '--';
+      metaEl.textContent = '经典 · ' + GRID + ' × ' + GRID + ' · ' + DIFFICULTY[cfg.difficulty].label;
+    }
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function setPhase(next) {
+      phase = next;
+      shell.setAttribute('data-phase', next);
+      overlay.hidden = next === 'playing';
+      pauseBtn.textContent = next === 'paused' ? '继续' : '暂停';
+      if (next === 'ready') {
+        overlayKicker.textContent = '准备';
+        overlayTitle.textContent = '小朱在等墨';
+        overlayText.textContent = '点一下棋盘，或者按空格。';
+        startBtn.textContent = '开始';
+      } else if (next === 'paused') {
+        overlayKicker.textContent = '暂停';
+        overlayTitle.textContent = '小朱歇一会儿';
+        overlayText.textContent = '按空格或点继续，接着吃。';
+        startBtn.textContent = '继续';
+      } else if (next === 'dead') {
+        overlayKicker.textContent = '结束';
+        overlayTitle.textContent = '小朱撑破了';
+        overlayText.textContent = '这一局吃了 ' + score + ' 颗小墨，长到 ' + snake.length + ' 节。';
+        startBtn.textContent = '再来一局';
+      } else if (next === 'won') {
+        overlayKicker.textContent = '满场';
+        overlayTitle.textContent = '整张纸都是小朱';
+        overlayText.textContent = '吃掉 ' + score + ' 颗小墨，把格子占满了。';
+        startBtn.textContent = '再来一局';
+      }
+    }
+
+    /* ---------- 移动与判定 ---------- */
+
+    function pushDir(dx, dy) {
+      var last = queue.length ? queue[queue.length - 1] : dir;
+      if (dx === -last.x && dy === -last.y) return;
+      if (dx === last.x && dy === last.y) return;
+      if (queue.length >= 2) return;
+      queue.push({ x: dx, y: dy });
+    }
+
+    function step() {
+      if (queue.length) dir = queue.shift();
+
+      var head = snake[0];
+      var next = { x: head.x + dir.x, y: head.y + dir.y };
+
+      if (!inBounds(next)) return die('撞到了纸边');
+      var set = stoneSet();
+      if (set[keyOf(next)]) return die('撞上了石头');
+
+      var willGrow = food && food.x === next.x && food.y === next.y;
+      var body = willGrow ? snake : snake.slice(0, snake.length - 1);
+      for (var i = 0; i < body.length; i++) {
+        if (body[i].x === next.x && body[i].y === next.y) return die('咬到了自己');
+      }
+
+      snake.unshift({ x: next.x, y: next.y });
+      if (willGrow) {
+        score++;
+        if (!spawnFood()) {
+          updateHud();
+          return win();
+        }
+      } else {
+        snake.pop();
+      }
+      updateHud();
+    }
+
+    function die(reason) {
+      var best = readBest();
+      if (score > best) saveBest(score);
+      setPhase('dead');
+      setStatus(reason + '。吃了 ' + score + ' 颗小墨。');
+      updateHud();
+    }
+
+    function win() {
+      var best = readBest();
+      if (score > best) saveBest(score);
+      setPhase('won');
+      setStatus('整场都吃完了，' + score + ' 颗小墨。');
+    }
+
+    /* ---------- 绘制 ---------- */
+
+    var PAPER = '#f0e8d8';
+
+    function resize() {
+      var dpr = window.devicePixelRatio || 1;
+      var cssWidth = boardWrap.clientWidth;
+      if (!cssWidth) return;
+      var size = Math.min(cssWidth, 560);
+      cell = Math.floor((size - 14) / GRID);
+      boardSize = cell * GRID + 14;
+      offset = 7;
+      canvas.width = Math.round(boardSize * dpr);
+      canvas.height = Math.round(boardSize * dpr);
+      canvas.style.width = boardSize + 'px';
+      canvas.style.height = boardSize + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function zhuColor() {
+      var t = Math.min(score / COLOR_STEP, 1) * MAX_DARKEN;
+      return mix(ZHU_LIGHT, ZHU_DARK, t);
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function cellOrigin(p) {
+      return { x: offset + p.x * cell, y: offset + p.y * cell };
+    }
+
+    function drawGrid() {
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(0, 0, boardSize, boardSize);
+      ctx.strokeStyle = 'rgba(90, 72, 48, 0.13)';
+      ctx.lineWidth = 1;
+      for (var i = 0; i <= GRID; i++) {
+        var pos = offset + i * cell + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(pos, offset);
+        ctx.lineTo(pos, offset + GRID * cell);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(offset, pos);
+        ctx.lineTo(offset + GRID * cell, pos);
+        ctx.stroke();
+      }
+    }
+
+    function drawStones() {
+      for (var i = 0; i < stones.length; i++) {
+        var o = cellOrigin(stones[i]);
+        var inset = 1;
+        var grad = ctx.createLinearGradient(o.x, o.y, o.x + cell, o.y + cell);
+        grad.addColorStop(0, '#a39a8c');
+        grad.addColorStop(0.55, '#8d8476');
+        grad.addColorStop(1, '#7a7264');
+        ctx.fillStyle = grad;
+        roundRect(o.x + inset, o.y + inset, cell - inset * 2, cell - inset * 2, cell * 0.2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(48, 40, 30, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    function drawFood(ts) {
+      if (!food) return;
+      var o = cellOrigin(food);
+      var cx = o.x + cell / 2;
+      var cy = o.y + cell / 2;
+      var pulse = 1 + Math.sin((ts || 0) / 420) * 0.05;
+      var r = cell * 0.36 * pulse;
+      var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.5);
+      grad.addColorStop(0, '#050403');
+      grad.addColorStop(0.5, 'rgba(9, 8, 6, 0.92)');
+      grad.addColorStop(0.78, 'rgba(20, 16, 11, 0.4)');
+      grad.addColorStop(1, 'rgba(30, 24, 16, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(239, 232, 217, 0.55)';
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.28, cy - r * 0.3, r * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSnake() {
+      var base = zhuColor();
+      var len = snake.length;
+      for (var i = len - 1; i >= 0; i--) {
+        var seg = snake[i];
+        var o = cellOrigin(seg);
+        var tailMix = len > 1 ? (i / (len - 1)) * 0.14 : 0;
+        var c = mix(base, [240, 232, 216], tailMix);
+        // 头再压深一点点，好认出哪边是头
+        if (i === 0) c = mix(c, ZHU_DARK, 0.12);
+        var inset = cell * 0.055;
+        var size = cell - inset * 2;
+
+        ctx.fillStyle = rgb(c);
+        roundRect(o.x + inset, o.y + inset, size, size, cell * (i === 0 ? 0.32 : 0.18));
+        ctx.fill();
+
+        // 每条身子压一点内影，免得一长串糊成一片
+        ctx.strokeStyle = 'rgba(64, 26, 20, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      drawEyes();
+    }
+
+    function drawEyes() {
+      var head = snake[0];
+      if (!head) return;
+      var o = cellOrigin(head);
+      var cx = o.x + cell / 2;
+      var cy = o.y + cell / 2;
+      var d = dir;
+      var px = -d.y;
+      var py = d.x;
+      var forward = cell * 0.19;
+      var apart = cell * 0.16;
+      var r = Math.max(1.2, cell * 0.075);
+
+      var eyes = [
+        { x: cx + d.x * forward + px * apart, y: cy + d.y * forward + py * apart },
+        { x: cx + d.x * forward - px * apart, y: cy + d.y * forward - py * apart },
+      ];
+      ctx.fillStyle = 'rgba(247, 241, 229, 0.92)';
+      for (var i = 0; i < eyes.length; i++) {
+        ctx.beginPath();
+        ctx.arc(eyes[i].x, eyes[i].y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // 死掉的时候把眼睛画成一道横，意思一下
+      if (phase === 'dead') {
+        ctx.strokeStyle = 'rgba(247, 241, 229, 0.9)';
+        ctx.lineWidth = 1.4;
+        for (var j = 0; j < eyes.length; j++) {
+          ctx.beginPath();
+          ctx.moveTo(eyes[j].x - r, eyes[j].y);
+          ctx.lineTo(eyes[j].x + r, eyes[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function draw(ts) {
+      if (!cell) return;
+      drawGrid();
+      drawStones();
+      drawFood(ts);
+      drawSnake();
+    }
+
+    /* ---------- 主循环 ---------- */
+
+    function loop(ts) {
+      window.requestAnimationFrame(loop);
+      if (!ts) ts = 0;
+      if (phase === 'playing') {
+        if (!lastTick) lastTick = ts;
+        acc += ts - lastTick;
+        lastTick = ts;
+        var ms = DIFFICULTY[cfg.difficulty].ms;
+        while (acc >= ms) {
+          acc -= ms;
+          step();
+          if (phase !== 'playing') {
+            acc = 0;
+            break;
+          }
+        }
+      } else {
+        lastTick = ts;
+        acc = 0;
+      }
+      draw(ts);
+    }
+
+    /* ---------- 交互 ---------- */
+
+    function startOrResume() {
+      if (phase === 'ready' || phase === 'dead' || phase === 'won') {
+        resetGame();
+        setPhase('playing');
+        setStatus('吃小墨。别撞墙，也别咬到自己。');
+      } else if (phase === 'paused') {
+        setPhase('playing');
+        setStatus('接着吃。');
+      }
+    }
+
+    function togglePause() {
+      if (phase === 'playing') {
+        setPhase('paused');
+        setStatus('暂停中。');
+      } else if (phase === 'paused') {
+        setPhase('playing');
+        setStatus('接着吃。');
+      }
+    }
+
+    function closePickers() {
+      difficultyOptions.hidden = true;
+      obstacleOptions.hidden = true;
+      difficultyBtn.setAttribute('aria-expanded', 'false');
+      obstacleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function bindPicker(btn, options) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = options.hidden;
+        closePickers();
+        options.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      options.addEventListener('click', function (e) {
+        e.stopPropagation();
+      });
+    }
+
+    bindPicker(difficultyBtn, difficultyOptions);
+    bindPicker(obstacleBtn, obstacleOptions);
+    document.addEventListener('click', closePickers);
+
+    var difficultyButtons = difficultyOptions.querySelectorAll('[data-difficulty]');
+    for (var i = 0; i < difficultyButtons.length; i++) {
+      difficultyButtons[i].addEventListener('click', function () {
+        var key = this.getAttribute('data-difficulty');
+        cfg.difficulty = key;
+        for (var k = 0; k < difficultyButtons.length; k++) {
+          difficultyButtons[k].setAttribute('aria-pressed', difficultyButtons[k] === this ? 'true' : 'false');
+        }
+        difficultyBtn.textContent = '难度 · ' + DIFFICULTY[key].label;
+        closePickers();
+        resetGame();
+        setStatus('换成' + DIFFICULTY[key].label + '，速度变了，先点开始。');
+      });
+    }
+
+    var obstacleButtons = obstacleOptions.querySelectorAll('[data-obstacle]');
+    for (var j = 0; j < obstacleButtons.length; j++) {
+      obstacleButtons[j].addEventListener('click', function () {
+        var key = this.getAttribute('data-obstacle');
+        cfg.obstacle = key;
+        for (var k = 0; k < obstacleButtons.length; k++) {
+          obstacleButtons[k].setAttribute('aria-pressed', obstacleButtons[k] === this ? 'true' : 'false');
+        }
+        obstacleBtn.textContent = '障碍 · ' + OBSTACLE[key].label;
+        closePickers();
+        resetGame();
+        setStatus(key === 'none' ? '空场，随便跑。' : '石头摆好了，绕开它们。');
+      });
+    }
+
+    pauseBtn.addEventListener('click', togglePause);
+    resetBtn.addEventListener('click', function () {
+      resetGame();
+      setStatus('新的一局。点开始。');
+    });
+    startBtn.addEventListener('click', startOrResume);
+    overlay.addEventListener('click', function (e) {
+      if (e.target === startBtn || startBtn.contains(e.target)) return;
+      startOrResume();
+    });
+    canvas.addEventListener('click', startOrResume);
+
+    var KEYMAP = {
+      ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+      w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0],
+      W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0],
+    };
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === ' ' || e.key === 'Spacebar') {
+        e.preventDefault();
+        if (phase === 'ready' || phase === 'dead' || phase === 'won') startOrResume();
+        else togglePause();
+        return;
+      }
+      if (e.key === 'r' || e.key === 'R') {
+        resetGame();
+        setStatus('新的一局。点开始。');
+        return;
+      }
+      if (e.key === 'p' || e.key === 'P') {
+        togglePause();
+        return;
+      }
+      var move = KEYMAP[e.key];
+      if (!move) return;
+      e.preventDefault();
+      if (phase === 'ready' || phase === 'dead' || phase === 'won') startOrResume();
+      if (phase === 'playing') pushDir(move[0], move[1]);
+    });
+
+    boardWrap.addEventListener('touchstart', function (e) {
+      var t = e.changedTouches[0];
+      touchStart = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+
+    boardWrap.addEventListener('touchend', function (e) {
+      if (!touchStart) return;
+      var t = e.changedTouches[0];
+      var dx = t.clientX - touchStart.x;
+      var dy = t.clientY - touchStart.y;
+      touchStart = null;
+      if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+      if (Math.abs(dx) > Math.abs(dy)) pushDir(dx > 0 ? 1 : -1, 0);
+      else pushDir(0, dy > 0 ? 1 : -1);
+    }, { passive: true });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && phase === 'playing') {
+        setPhase('paused');
+        setStatus('页面切走了，先停一下。');
+      }
+    });
+
+    window.addEventListener('resize', function () {
+      resize();
+      draw(0);
+    });
+
+    resize();
+    resetGame();
+    window.requestAnimationFrame(loop);
+  })();
+</script>

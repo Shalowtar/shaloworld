@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="贪吃的小朱：一条朱色小蛇和几颗小墨">
+  <rect width="800" height="500" fill="#ece5d6"/>
+  <g stroke="#c6b99f" stroke-width="1" opacity="0.5">
+    <path d="M0 50H800M0 100H800M0 150H800M0 200H800M0 250H800M0 300H800M0 350H800M0 400H800M0 450H800"/>
+    <path d="M50 0V500M100 0V500M150 0V500M200 0V500M250 0V500M300 0V500M350 0V500M400 0V500M450 0V500M500 0V500M550 0V500M600 0V500M650 0V500M700 0V500M750 0V500"/>
+  </g>
+
+  <!-- 小墨 -->
+  <g>
+    <circle cx="625" cy="225" r="17" fill="#0a0806" opacity="0.9"/>
+    <circle cx="625" cy="225" r="27" fill="#0a0806" opacity="0.18"/>
+    <circle cx="675" cy="375" r="14" fill="#0a0806" opacity="0.9"/>
+    <circle cx="675" cy="375" r="22" fill="#0a0806" opacity="0.16"/>
+    <circle cx="275" cy="425" r="12" fill="#0a0806" opacity="0.85"/>
+    <circle cx="275" cy="425" r="19" fill="#0a0806" opacity="0.14"/>
+  </g>
+
+  <!-- 小朱的身子 -->
+  <path
+    d="M175 325H325V175H475V325"
+    fill="none"
+    stroke="#c26a53"
+    stroke-width="42"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+  />
+  <path
+    d="M175 325H325V175H475V325"
+    fill="none"
+    stroke="#8e4133"
+    stroke-width="1.5"
+    stroke-linejoin="round"
+    stroke-linecap="round"
+    opacity="0.35"
+    transform="translate(0 18)"
+  />
+
+  <!-- 头 -->
+  <circle cx="478" cy="325" r="30" fill="#c26a53"/>
+  <circle cx="478" cy="325" r="30" fill="none" stroke="#8e4133" stroke-width="1.5" opacity="0.4"/>
+  <circle cx="492" cy="315" r="5.5" fill="#f4efe2"/>
+  <circle cx="492" cy="335" r="5.5" fill="#f4efe2"/>
+
+  <!-- 纸边角压痕 -->
+  <rect x="6" y="6" width="788" height="488" fill="none" stroke="#c6b99f" stroke-width="1" opacity="0.7"/>
+</svg>
