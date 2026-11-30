@@ -96,7 +96,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <p class="mine-help">
         左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。切到「泼朱」后，点击或鼠标左键泼朱。
         <span class="mode-note">缺朱模式：泼出的朱墨会在约 5 秒内慢慢向下流走并淡去，记得及时补泼。</span>
-        <span class="mode-note">记性不好：每 10 秒随机挑一个已翻开的数字，先乱跳约 2 秒，再溃散消失；溃散后这一格不再连开。</span>
+        <span class="mode-note">记性不好：每 5 秒随机挑一个已翻开的数字，先乱跳约 2 秒，再溃散消失；溃散后这一格不再连开。</span>
       </p>
     </section>
   </div>
@@ -655,7 +655,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     let memoryMode = false;
     const DRY_LIFETIME = 5000;
     const dryTimers = new Map();
-    const MEMORY_INTERVAL = 10000;
+    const MEMORY_INTERVAL = 5000;
     const MEMORY_JITTER = 2000;
     const MEMORY_DISSOLVE = 700;
     const MEMORY_FLICKER = 90;
@@ -875,7 +875,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (state === 'ready') {
         setStatus('记性不好已开。点开第一格开始，数字会隔一会儿自己忘掉。');
       } else if (state === 'playing') {
-        setStatus('记性不好：每 10 秒会有一个数字乱跳，约 2 秒后溃散。');
+        setStatus('记性不好：每 5 秒会有一个数字乱跳，约 2 秒后溃散。');
       }
     }
 
