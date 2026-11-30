@@ -18,23 +18,4 @@ export interface Game {
   href?: string;
 }
 
-export const GAMES: Game[] = [
-  {
-    slug: 'ink-snake',
-    name: '墨蛇',
-    category: '休闲',
-    summary: '纸面贪吃蛇。吃朱砂点，长一寸；撞墙或咬到自己，这一局就结束。玩法之后再放进来。',
-    tags: ['贪吃蛇', 'Canvas'],
-    status: '筹备中',
-    cover: '/images/games/ink-snake.svg',
-  },
-  {
-    slug: 'number-grid',
-    name: '数格',
-    category: '解谜',
-    summary: '网格解谜。规则还没定，先把第二个位置占住，等下一局想好再补。',
-    tags: ['网格', '逻辑'],
-    status: '筹备中',
-    cover: '/images/games/number-grid.svg',
-  },
-];
+export const GAMES: Game[] = [];
