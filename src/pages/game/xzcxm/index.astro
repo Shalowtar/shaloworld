@@ -749,8 +749,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         startBtn.textContent = '继续';
       } else if (next === 'dead') {
         overlayKicker.textContent = '散墨';
-        overlayTitle.textContent = '小朱散了';
-        overlayText.textContent = '这一局吃了 ' + score + ' 颗小墨，长到 ' + snake.length + ' 节，散在纸上了。';
+        overlayTitle.textContent = '小朱躺平了，等你再叫醒它';
+        overlayText.textContent = '小朱偷吃了 ' + score + ' 个小小墨，真是厉害。';
         startBtn.textContent = '再来一局';
       } else if (next === 'won') {
         overlayKicker.textContent = '满场';
@@ -801,7 +801,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (score > best) saveBest(score);
       death = buildDeath();
       setPhase('dying');
-      setStatus(reason + '，小朱散开了。');
+      setStatus(reason + '，小朱躺平了。');
       updateHud();
     }
 
