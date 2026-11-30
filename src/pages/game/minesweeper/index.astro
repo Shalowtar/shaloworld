@@ -97,6 +97,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。切到「泼朱」后，点击或鼠标左键泼朱。按 R 重开。
         <span class="mode-note">缺朱模式：泼出的朱墨会在约 5 秒内慢慢向下流走并淡去，记得及时补泼。</span>
         <span class="mode-note">记性不好：每 5 秒随机挑一个已翻开的数字，先乱跳约 2 秒，再溃散消失；溃散后这一格不再连开。</span>
+        <span class="mode-note" id="offline-note">离线：首次联网打开后会自动缓存。</span>
       </p>
     </section>
   </div>
@@ -1581,5 +1582,75 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     });
 
     applyLevel(levelKey);
+  })();
+</script>
+<script is:inline>
+  (function () {
+    const note = document.getElementById('offline-note');
+    if (!note) return;
+
+    function setReady() {
+      note.textContent = '离线：已缓存，断网也能玩。';
+    }
+
+    function setFailed() {
+      note.textContent = '离线：自动缓存没有成功，联网后再打开一次。';
+    }
+
+    if (!('serviceWorker' in navigator)) {
+      note.textContent = '离线：当前浏览器不支持自动缓存。';
+      return;
+    }
+
+    function checkCache() {
+      return caches.match('/game/minesweeper/')
+        .then(function (hit) {
+          if (hit) {
+            setReady();
+            return true;
+          }
+          return false;
+        })
+        .catch(function () {
+          return false;
+        });
+    }
+
+    function ensureReady() {
+      checkCache().then(function (ok) {
+        if (!ok) setFailed();
+      });
+    }
+
+    if (navigator.serviceWorker.controller) {
+      ensureReady();
+    }
+
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js')
+        .then(function (registration) {
+          if (navigator.serviceWorker.controller) {
+            ensureReady();
+            return;
+          }
+          if (registration.active) {
+            ensureReady();
+            return;
+          }
+          navigator.serviceWorker.addEventListener('controllerchange', ensureReady, { once: true });
+          if (registration.installing) {
+            registration.installing.addEventListener('statechange', function () {
+              if (this.state === 'activated') ensureReady();
+            });
+          }
+        })
+        .catch(function () {
+          if (navigator.serviceWorker.controller) {
+            ensureReady();
+          } else {
+            setFailed();
+          }
+        });
+    });
   })();
 </script>
