@@ -15,7 +15,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <h1>贪吃的小朱</h1>
 
       <p class="standfirst">
-        小朱爱吃墨。每吃一颗小墨，身子长一截，颜色也深一层。不过它有个分寸——最多深到偏暗的朱色，再深就和墨分不清了。
+        小朱爱吃墨。每吃一颗小墨，身子长一截，颜色也深一层；转过弯时笔锋会自己圆过去，尾巴越拖越淡。撞到自己不要紧，墨叠墨而已——只有纸边和石头会让它散开。
       </p>
 
       <div class="article-meta">
@@ -114,6 +114,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
       <p class="xz-help">
         方向键或 WASD 转向，手机上直接滑动；空格暂停，R 重开。
+        <span class="help-note">撞到自己不算输，墨叠在墨上会沉一点；碰到纸边或石头，小朱会散成一团墨。</span>
         <span class="help-note">吃到的小墨越多，小朱越深，但最深只到偏暗的朱色，不会真变成墨。</span>
         <span class="help-note">换难度或换障碍会直接开新的一局；最高分按难度分别记。</span>
       </p>
@@ -355,7 +356,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
   .board-wrap canvas {
     display: block;
     width: 100%;
-    max-width: 560px;
+    max-width: 700px;
     margin: 0 auto;
     border: 1px solid var(--rule);
     background: #f0e8d8;
@@ -368,7 +369,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     bottom: 14px;
     left: 50%;
     display: flex;
-    width: min(100%, 560px);
+    width: min(100%, 700px);
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -507,6 +508,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     var ZHU_DARK = [108, 40, 30];
     var MAX_DARKEN = 0.55;
     var COLOR_STEP = 22;
+    var BOARD_MAX = 700;
+    var DIE_MS = 1500;
 
     var canvas = document.getElementById('snake-canvas');
     var ctx = canvas.getContext('2d');
@@ -530,12 +533,13 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     var boardWrap = document.getElementById('board-wrap');
 
     var cfg = { difficulty: 'medium', obstacle: 'none' };
-    var phase = 'ready'; // ready | playing | paused | dead | won
+    var phase = 'ready'; // ready | playing | paused | dying | dead | won
     var snake = [];
     var dir = { x: 1, y: 0 };
     var queue = [];
     var stones = [];
     var food = null;
+    var death = null;
     var score = 0;
     var lastTick = 0;
     var acc = 0;
@@ -650,7 +654,27 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         food = null;
         return false;
       }
-      food = free[Math.floor(Math.random() * free.length)];
+      var spot = free[Math.floor(Math.random() * free.length)];
+      // 一团墨不是正圆：给几瓣随机错开的小墨点，落笔时才不像个色块
+      var lobes = [];
+      var lobeCount = 3 + Math.floor(Math.random() * 2);
+      for (var k = 0; k < lobeCount; k++) {
+        var ang = Math.random() * Math.PI * 2;
+        var dist = cell * (0.06 + Math.random() * 0.16);
+        lobes.push({
+          x: Math.cos(ang) * dist,
+          y: Math.sin(ang) * dist,
+          r: cell * (0.2 + Math.random() * 0.18),
+          a: 0.55 + Math.random() * 0.45,
+        });
+      }
+      food = {
+        x: spot.x,
+        y: spot.y,
+        lobes: lobes,
+        rot: Math.random() * Math.PI * 2,
+        phase: Math.random() * Math.PI * 2,
+      };
       return true;
     }
 
@@ -663,6 +687,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       ];
       dir = { x: 1, y: 0 };
       queue = [];
+      death = null;
       score = 0;
       acc = 0;
       lastTick = 0;
@@ -710,7 +735,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     function setPhase(next) {
       phase = next;
       shell.setAttribute('data-phase', next);
-      overlay.hidden = next === 'playing';
+      overlay.hidden = next === 'playing' || next === 'dying';
       pauseBtn.textContent = next === 'paused' ? '继续' : '暂停';
       if (next === 'ready') {
         overlayKicker.textContent = '准备';
@@ -723,9 +748,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         overlayText.textContent = '按空格或点继续，接着吃。';
         startBtn.textContent = '继续';
       } else if (next === 'dead') {
-        overlayKicker.textContent = '结束';
-        overlayTitle.textContent = '小朱撑破了';
-        overlayText.textContent = '这一局吃了 ' + score + ' 颗小墨，长到 ' + snake.length + ' 节。';
+        overlayKicker.textContent = '散墨';
+        overlayTitle.textContent = '小朱散了';
+        overlayText.textContent = '这一局吃了 ' + score + ' 颗小墨，长到 ' + snake.length + ' 节，散在纸上了。';
         startBtn.textContent = '再来一局';
       } else if (next === 'won') {
         overlayKicker.textContent = '满场';
@@ -755,11 +780,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var set = stoneSet();
       if (set[keyOf(next)]) return die('撞上了石头');
 
+      // 撞到自己不算输：墨可以叠在墨上，只是叠得越厚颜色越沉
       var willGrow = food && food.x === next.x && food.y === next.y;
-      var body = willGrow ? snake : snake.slice(0, snake.length - 1);
-      for (var i = 0; i < body.length; i++) {
-        if (body[i].x === next.x && body[i].y === next.y) return die('咬到了自己');
-      }
 
       snake.unshift({ x: next.x, y: next.y });
       if (willGrow) {
@@ -777,8 +799,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     function die(reason) {
       var best = readBest();
       if (score > best) saveBest(score);
-      setPhase('dead');
-      setStatus(reason + '。吃了 ' + score + ' 颗小墨。');
+      death = buildDeath();
+      setPhase('dying');
+      setStatus(reason + '，小朱散开了。');
       updateHud();
     }
 
@@ -797,7 +820,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var dpr = window.devicePixelRatio || 1;
       var cssWidth = boardWrap.clientWidth;
       if (!cssWidth) return;
-      var size = Math.min(cssWidth, 560);
+      var size = Math.min(cssWidth, BOARD_MAX);
       cell = Math.floor((size - 14) / GRID);
       boardSize = cell * GRID + 14;
       offset = 7;
@@ -866,87 +889,238 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     }
 
+    function rgba(c, a) {
+      return 'rgba(' + c[0] + ', ' + c[1] + ', ' + c[2] + ', ' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+    }
+
     function drawFood(ts) {
       if (!food) return;
       var o = cellOrigin(food);
       var cx = o.x + cell / 2;
       var cy = o.y + cell / 2;
-      var pulse = 1 + Math.sin((ts || 0) / 420) * 0.05;
-      var r = cell * 0.36 * pulse;
-      var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.5);
-      grad.addColorStop(0, '#050403');
-      grad.addColorStop(0.5, 'rgba(9, 8, 6, 0.92)');
-      grad.addColorStop(0.78, 'rgba(20, 16, 11, 0.4)');
-      grad.addColorStop(1, 'rgba(30, 24, 16, 0)');
-      ctx.fillStyle = grad;
+      var wobble = Math.sin((ts || 0) / 900 + food.phase) * cell * 0.02;
+
+      // 一团墨由几瓣叠成，外圈留一点晕，落笔才自然
+      for (var i = 0; i < food.lobes.length; i++) {
+        var l = food.lobes[i];
+        var lx = cx + l.x + wobble;
+        var ly = cy + l.y;
+        var g = ctx.createRadialGradient(lx, ly, 0, lx, ly, l.r * 1.9);
+        g.addColorStop(0, 'rgba(6, 5, 4, ' + l.a.toFixed(2) + ')');
+        g.addColorStop(0.42, 'rgba(10, 8, 6, ' + (l.a * 0.82).toFixed(2) + ')');
+        g.addColorStop(0.72, 'rgba(20, 16, 11, ' + (l.a * 0.28).toFixed(2) + ')');
+        g.addColorStop(1, 'rgba(34, 27, 18, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(lx, ly, l.r * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 中心压实，让墨有厚度
+      var core = ctx.createRadialGradient(cx, cy, 0, cx, cy, cell * 0.3);
+      core.addColorStop(0, 'rgba(4, 3, 3, 0.96)');
+      core.addColorStop(0.6, 'rgba(7, 6, 4, 0.82)');
+      core.addColorStop(1, 'rgba(10, 8, 6, 0)');
+      ctx.fillStyle = core;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2);
+      ctx.arc(cx, cy, cell * 0.3, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(239, 232, 217, 0.55)';
+
+      // 两滴甩出去的小墨
+      ctx.fillStyle = 'rgba(9, 7, 5, 0.5)';
       ctx.beginPath();
-      ctx.arc(cx - r * 0.28, cy - r * 0.3, r * 0.16, 0, Math.PI * 2);
+      ctx.arc(cx + cell * 0.34 + wobble, cy - cell * 0.3, cell * 0.055, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx - cell * 0.32, cy + cell * 0.27, cell * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 墨面的一点反光
+      ctx.fillStyle = 'rgba(238, 232, 219, 0.42)';
+      ctx.beginPath();
+      ctx.arc(cx - cell * 0.11, cy - cell * 0.12, cell * 0.055, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    function drawSnake() {
-      var base = zhuColor();
-      var len = snake.length;
-      for (var i = len - 1; i >= 0; i--) {
-        var seg = snake[i];
-        var o = cellOrigin(seg);
-        var tailMix = len > 1 ? (i / (len - 1)) * 0.14 : 0;
-        var c = mix(base, [240, 232, 216], tailMix);
-        // 头再压深一点点，好认出哪边是头
-        if (i === 0) c = mix(c, ZHU_DARK, 0.12);
-        var inset = cell * 0.055;
-        var size = cell - inset * 2;
+    function snakePoints() {
+      var pts = [];
+      for (var i = 0; i < snake.length; i++) {
+        var o = cellOrigin(snake[i]);
+        pts.push({ x: o.x + cell / 2, y: o.y + cell / 2 });
+      }
+      return pts;
+    }
 
-        ctx.fillStyle = rgb(c);
-        roundRect(o.x + inset, o.y + inset, size, size, cell * (i === 0 ? 0.32 : 0.18));
-        ctx.fill();
+    // 折线太硬，用两轮 Chaikin 切角，转起来像笔拖着走
+    function smoothPoints(points, iterations) {
+      if (points.length < 3) return points.slice();
+      var out = points;
+      for (var it = 0; it < iterations; it++) {
+        var next = [out[0]];
+        for (var i = 0; i < out.length - 1; i++) {
+          var a = out[i];
+          var b = out[i + 1];
+          next.push({ x: a.x * 0.72 + b.x * 0.28, y: a.y * 0.72 + b.y * 0.28 });
+          next.push({ x: a.x * 0.28 + b.x * 0.72, y: a.y * 0.28 + b.y * 0.72 });
+        }
+        next.push(out[out.length - 1]);
+        out = next;
+      }
+      return out;
+    }
 
-        // 每条身子压一点内影，免得一长串糊成一片
-        ctx.strokeStyle = 'rgba(64, 26, 20, 0.16)';
-        ctx.lineWidth = 1;
+    function drawInkRibbon(points, color, opts) {
+      var n = points.length;
+      if (n < 2) return;
+      var widthBase = cell * (opts.width == null ? 0.95 : opts.width);
+      var alphaBase = opts.alpha == null ? 0.9 : opts.alpha;
+      var grow = opts.grow || 0;
+      var fadePower = opts.fade == null ? 1.3 : opts.fade;
+      // 用平头笔触首尾相接，避免每个接点叠出深色横纹
+      ctx.lineCap = 'butt';
+      ctx.lineJoin = 'round';
+
+      // 从尾画到头，头压在尾巴上面
+      for (var i = n - 1; i >= 1; i--) {
+        var u = i / (n - 1); // 1 是尾
+        var fade = Math.pow(1 - u, fadePower);
+        var w = widthBase * (1 + grow) * (0.4 + 0.6 * fade);
+        var a = alphaBase * (0.2 + 0.8 * fade);
+        if (a <= 0.03) continue;
+        ctx.strokeStyle = rgba(color, a);
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(points[i].x, points[i].y);
+        ctx.lineTo(points[i - 1].x, points[i - 1].y);
         ctx.stroke();
       }
 
-      drawEyes();
+      // 再压一层更宽的半透明，当作墨在纸上渗开
+      var bleed = opts.bleed == null ? 0.22 : opts.bleed;
+      if (bleed > 0) {
+        for (var j = n - 1; j >= 1; j--) {
+          var uj = j / (n - 1);
+          var fj = Math.pow(1 - uj, fadePower);
+          ctx.strokeStyle = rgba(color, alphaBase * fj * bleed);
+          ctx.lineWidth = widthBase * (1 + grow) * (0.4 + 0.6 * fj) * 1.35;
+          ctx.beginPath();
+          ctx.moveTo(points[j].x, points[j].y);
+          ctx.lineTo(points[j - 1].x, points[j - 1].y);
+          ctx.stroke();
+        }
+      }
     }
 
-    function drawEyes() {
-      var head = snake[0];
+    function drawSnake() {
+      var pts = smoothPoints(snakePoints(), 2);
+      var color = zhuColor();
+      drawInkRibbon(pts, color, { width: 1.02, alpha: 0.9, fade: 1.28, bleed: 0.2 });
+      drawHead(pts[0], color, 0, 1);
+      drawEyes(pts[0]);
+    }
+
+    function drawHead(head, color, grow, alphaMul) {
       if (!head) return;
-      var o = cellOrigin(head);
-      var cx = o.x + cell / 2;
-      var cy = o.y + cell / 2;
+      var r = cell * (0.55 + grow);
+      var c = mix(color, ZHU_DARK, 0.1);
+      var m = alphaMul == null ? 1 : alphaMul;
+      var g = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, r);
+      g.addColorStop(0, rgba(c, 0.96 * m));
+      g.addColorStop(0.55, rgba(c, 0.86 * m));
+      g.addColorStop(0.82, rgba(c, 0.42 * m));
+      g.addColorStop(1, rgba(c, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(head.x, head.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawEyes(head) {
+      if (!head) return;
       var d = dir;
       var px = -d.y;
       var py = d.x;
-      var forward = cell * 0.19;
-      var apart = cell * 0.16;
-      var r = Math.max(1.2, cell * 0.075);
-
+      var forward = cell * 0.15;
+      var apart = cell * 0.14;
+      var r = Math.max(1.3, cell * 0.07);
       var eyes = [
-        { x: cx + d.x * forward + px * apart, y: cy + d.y * forward + py * apart },
-        { x: cx + d.x * forward - px * apart, y: cy + d.y * forward - py * apart },
+        { x: head.x + d.x * forward + px * apart, y: head.y + d.y * forward + py * apart },
+        { x: head.x + d.x * forward - px * apart, y: head.y + d.y * forward - py * apart },
       ];
-      ctx.fillStyle = 'rgba(247, 241, 229, 0.92)';
+      ctx.fillStyle = 'rgba(247, 241, 229, 0.9)';
       for (var i = 0; i < eyes.length; i++) {
         ctx.beginPath();
         ctx.arc(eyes[i].x, eyes[i].y, r, 0, Math.PI * 2);
         ctx.fill();
       }
-      // 死掉的时候把眼睛画成一道横，意思一下
-      if (phase === 'dead') {
-        ctx.strokeStyle = 'rgba(247, 241, 229, 0.9)';
-        ctx.lineWidth = 1.4;
-        for (var j = 0; j < eyes.length; j++) {
-          ctx.beginPath();
-          ctx.moveTo(eyes[j].x - r, eyes[j].y);
-          ctx.lineTo(eyes[j].x + r, eyes[j].y);
-          ctx.stroke();
-        }
+    }
+
+    /* ---------- 溃散 ---------- */
+
+    function buildDeath() {
+      var pts = smoothPoints(snakePoints(), 2);
+      var drops = [];
+      var count = 26;
+      for (var i = 0; i < count; i++) {
+        var idx = Math.min(pts.length - 1, Math.floor(Math.random() * pts.length));
+        var base = pts[idx];
+        var ang = Math.random() * Math.PI * 2;
+        var speed = cell * (0.9 + Math.random() * 2.4);
+        drops.push({
+          x: base.x + (Math.random() - 0.5) * cell * 0.5,
+          y: base.y + (Math.random() - 0.5) * cell * 0.5,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          r: cell * (0.09 + Math.random() * 0.2),
+          a: 0.35 + Math.random() * 0.5,
+          delay: Math.random() * 0.3,
+        });
+      }
+      return { t0: (window.performance && performance.now) ? performance.now() : Date.now(), points: pts, drops: drops, color: zhuColor() };
+    }
+
+    function drawDeath(ts) {
+      if (!death) return;
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      var p = Math.max(0, Math.min(1, (now - death.t0) / DIE_MS));
+      var color = death.color;
+
+      // 身子一边化开一边淡下去
+      drawInkRibbon(death.points, color, {
+        width: 1.02,
+        alpha: 0.85 * Math.pow(1 - p, 2.4),
+        fade: 1.28,
+        grow: 0.15 + p * 3,
+        bleed: 0.25 + p * 1.2,
+      });
+      // 纸上再晕一层很淡的水痕
+      drawInkRibbon(death.points, color, {
+        width: 1.02,
+        alpha: 0.13 * Math.pow(1 - p, 2),
+        fade: 1.0,
+        grow: 0.5 + p * 5,
+        bleed: 0,
+      });
+      drawHead(death.points[0], color, p * 0.85, Math.pow(1 - p, 2));
+
+      // 溅出去的墨点
+      for (var i = 0; i < death.drops.length; i++) {
+        var d = death.drops[i];
+        var local = Math.max(0, (p - d.delay) / (1 - d.delay));
+        if (local <= 0) continue;
+        var t = local * DIE_MS / 1000;
+        var x = d.x + d.vx * t * 0.55;
+        var y = d.y + d.vy * t * 0.55 + 4 * local * local;
+        var a = Math.pow(1 - p, 2.2) * d.a;
+        var r = d.r * (1 + local * 0.7);
+        ctx.fillStyle = rgba(color, a * 0.7);
+        ctx.beginPath();
+        ctx.arc(x, y, r * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = rgba(color, a);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
@@ -955,7 +1129,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       drawGrid();
       drawStones();
       drawFood(ts);
-      drawSnake();
+      if (phase === 'dying') {
+        drawDeath(ts);
+      } else if (phase !== 'dead' && phase !== 'won') {
+        drawSnake();
+      }
     }
 
     /* ---------- 主循环 ---------- */
@@ -980,6 +1158,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         lastTick = ts;
         acc = 0;
       }
+      if (phase === 'dying' && death) {
+        var now = (window.performance && performance.now) ? performance.now() : Date.now();
+        if (now - death.t0 >= DIE_MS) setPhase('dead');
+      }
       draw(ts);
     }
 
@@ -989,7 +1171,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (phase === 'ready' || phase === 'dead' || phase === 'won') {
         resetGame();
         setPhase('playing');
-        setStatus('吃小墨。别撞墙，也别咬到自己。');
+        setStatus('吃小墨。只要避开纸边和石头，撞到自己不算数。');
       } else if (phase === 'paused') {
         setPhase('playing');
         setStatus('接着吃。');
