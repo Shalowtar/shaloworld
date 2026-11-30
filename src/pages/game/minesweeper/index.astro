@@ -79,6 +79,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
         <div class="mine-actions">
           <button class="mine-btn" id="flag-mode" type="button" aria-pressed="false">泼朱模式</button>
+          <button class="mine-btn" id="dry-mode" type="button" aria-pressed="false">缺朱模式</button>
           <button class="mine-btn mine-btn-primary" id="reset" type="button">重开</button>
         </div>
       </div>
@@ -93,6 +94,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
       <p class="mine-help">
         左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。手机可以先切到「泼朱模式」再点按。
+        <span class="mode-note">缺朱模式：泼出的朱墨会在约 8 秒内慢慢向下流走并淡去，记得及时补泼。</span>
       </p>
     </section>
   </div>
@@ -280,6 +282,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     color: var(--ink-soft);
   }
 
+  .mine-help .mode-note {
+    display: block;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+
   @media (max-width: 680px) {
     .mine-page {
       padding-bottom: 56px;
@@ -366,6 +374,53 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
   .mine-cell.is-flagged { color: var(--ink-strong); }
 
+  .flag-ink {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 36%;
+  }
+
+  .flag-ink.is-dripping {
+    animation: ink-flow-away 8s linear forwards;
+    will-change: transform, opacity;
+  }
+
+  @keyframes ink-flow-away {
+    0% {
+      transform: translateY(0) scale(1, 1);
+      opacity: 1;
+    }
+    50% {
+      transform: translateY(14%) scale(1.02, 1.1);
+      opacity: 0.86;
+    }
+    72% {
+      transform: translateY(26%) scale(0.99, 1.18);
+      opacity: 0.5;
+    }
+    88% {
+      transform: translateY(36%) scale(0.95, 1.26);
+      opacity: 0.18;
+    }
+    100% {
+      transform: translateY(44%) scale(0.92, 1.32);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flag-ink.is-dripping {
+      animation-name: ink-fade-away;
+    }
+
+    @keyframes ink-fade-away {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+  }
+
   .mine-cell.is-mine {
     background: #e5d5c8;
     color: #17130e;
@@ -432,6 +487,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     const statusEl = document.getElementById('mine-status');
     const levelMetaEl = document.getElementById('level-meta');
     const flagBtn = document.getElementById('flag-mode');
+    const dryBtn = document.getElementById('dry-mode');
     const resetBtn = document.getElementById('reset');
     const levelButtons = Array.from(document.querySelectorAll('.level-btn'));
 
@@ -483,6 +539,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     let timerStart = 0;
     let exploded = -1;
     let flagMode = false;
+    let dryMode = false;
+    const DRY_LIFETIME = 8000;
+    const dryTimers = new Map();
 
     function formatTime(seconds) {
       const safe = Math.max(0, Number(seconds) || 0);
@@ -531,6 +590,84 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       flagBtn.setAttribute('aria-pressed', flagMode ? 'true' : 'false');
       flagBtn.textContent = flagMode ? '泼朱模式：开' : '泼朱模式';
       board.dataset.flagMode = flagMode ? 'true' : 'false';
+    }
+
+    function clearDryTimer(index) {
+      const timer = dryTimers.get(index);
+      if (!timer) return;
+      window.clearTimeout(timer.remove);
+      dryTimers.delete(index);
+    }
+
+    function clearAllDryTimers() {
+      dryTimers.forEach(function (timer) {
+        window.clearTimeout(timer.remove);
+      });
+      dryTimers.clear();
+    }
+
+    function startDryTimer(index) {
+      clearDryTimer(index);
+      if (!dryMode || state === 'won' || state === 'lost') return;
+      const cell = cells[index];
+      if (!cell || !cell.flagged) return;
+
+      cell.dripping = true;
+      cell.drippingAt = Date.now();
+      updateCell(index);
+
+      const remove = window.setTimeout(function () {
+        const latest = cells[index];
+        if (
+          !dryMode ||
+          !latest ||
+          !latest.flagged ||
+          !latest.dripping ||
+          state === 'won' ||
+          state === 'lost'
+        ) {
+          return;
+        }
+        latest.flagged = false;
+        latest.dripping = false;
+        latest.drippingAt = 0;
+        flags = Math.max(0, flags - 1);
+        clearDryTimer(index);
+        updateHud();
+        updateCell(index);
+      }, DRY_LIFETIME);
+
+      dryTimers.set(index, { remove: remove });
+    }
+
+    function setDryMode(next) {
+      if (next === dryMode) return;
+      dryMode = next;
+      dryBtn.setAttribute('aria-pressed', dryMode ? 'true' : 'false');
+      dryBtn.textContent = dryMode ? '缺朱：开' : '缺朱模式';
+      board.dataset.dryMode = dryMode ? 'true' : 'false';
+      shell.dataset.dryMode = dryMode ? 'true' : 'false';
+
+      if (!dryMode) {
+        clearAllDryTimers();
+        for (let i = 0; i < cells.length; i += 1) {
+          if (!cells[i].dripping) continue;
+          cells[i].dripping = false;
+          cells[i].drippingAt = 0;
+        }
+        updateBoard();
+        if (state === 'ready' || state === 'playing') {
+          setStatus('缺朱模式已关，朱墨会留在格子里。');
+        }
+        return;
+      }
+
+      for (let i = 0; i < cells.length; i += 1) {
+        if (cells[i].flagged) startDryTimer(i);
+      }
+      if (state === 'ready' || state === 'playing') {
+        setStatus('缺朱模式：朱墨会慢慢流走，记得及时补泼。');
+      }
     }
 
     function setBoardState() {
@@ -747,8 +884,16 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         if (cell.mine) return '墨';
         return cell.adj > 0 ? cell.adj + ' 颗墨' : '空白格';
       }
-      if (cell.flagged) return '已泼朱';
+      if (cell.flagged) return cell.dripping ? '朱墨正在流走' : '已泼朱';
       return '未翻开';
+    }
+
+    function flagMark(cell) {
+      const delay =
+        cell.dripping && cell.drippingAt ? Math.max(0, Date.now() - cell.drippingAt) : 0;
+      const className = 'flag-ink' + (cell.dripping ? ' is-dripping' : '');
+      const style = cell.dripping ? ' style="animation-delay:-' + Math.round(delay) + 'ms"' : '';
+      return '<span class="' + className + '"' + style + '>' + FLAG_MARK + '</span>';
     }
 
     function updateCell(index) {
@@ -775,10 +920,12 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         }
       } else if (cell.flagged) {
         className += ' is-flagged';
-        mark = FLAG_MARK;
+        mark = flagMark(cell);
         if (state === 'lost' && !cell.mine) {
           className += ' is-wrong';
           label = '泼错的朱';
+        } else if (cell.dripping) {
+          label = '朱墨正在流走';
         }
       } else if (state === 'lost' && cell.mine) {
         className += ' is-mine';
@@ -786,7 +933,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         label = '墨';
       } else if (state === 'won' && cell.mine) {
         className += ' is-flagged';
-        mark = FLAG_MARK;
+        mark = flagMark(cell);
         label = '墨';
       }
 
@@ -818,6 +965,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         board.appendChild(button);
       }
       board.dataset.flagMode = flagMode ? 'true' : 'false';
+      board.dataset.dryMode = dryMode ? 'true' : 'false';
+      shell.dataset.dryMode = dryMode ? 'true' : 'false';
       layoutBoard();
     }
 
@@ -847,14 +996,26 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       state = 'ready';
       flags = 0;
       cells = [];
+      clearAllDryTimers();
       for (let i = 0; i < rows * cols; i += 1) {
-        cells.push({ mine: false, adj: 0, revealed: false, flagged: false });
+        cells.push({
+          mine: false,
+          adj: 0,
+          revealed: false,
+          flagged: false,
+          dripping: false,
+          drippingAt: 0
+        });
       }
       buildBoard();
       boardWrap.scrollLeft = 0;
       updateHud();
       updateLevelUi();
-      setStatus('点开第一格开始。左键翻开，右键泼朱。');
+      setStatus(
+        dryMode
+          ? '缺朱模式已开。点开第一格开始，朱墨会慢慢流走。'
+          : '点开第一格开始。左键翻开，右键泼朱。'
+      );
       updateBoard();
     }
 
@@ -870,6 +1031,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       state = 'lost';
       exploded = index;
       stopTimer();
+      clearAllDryTimers();
+      for (let i = 0; i < cells.length; i += 1) {
+        cells[i].dripping = false;
+        cells[i].drippingAt = 0;
+      }
       setStatus('踩错墨了。点「重开」再来一局。');
       updateBoard();
     }
@@ -886,7 +1052,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       state = 'won';
       stopTimer();
       recordBest();
+      clearAllDryTimers();
       for (let i = 0; i < cells.length; i += 1) {
+        cells[i].dripping = false;
+        cells[i].drippingAt = 0;
         if (cells[i].mine) cells[i].flagged = true;
       }
       flags = mineTotal;
@@ -950,8 +1119,17 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         setStatus('朱墨已经泼满了。');
         return;
       }
-      cell.flagged = !cell.flagged;
-      flags += cell.flagged ? 1 : -1;
+      if (cell.flagged) {
+        cell.flagged = false;
+        cell.dripping = false;
+        cell.drippingAt = 0;
+        clearDryTimer(index);
+        flags = Math.max(0, flags - 1);
+      } else {
+        cell.flagged = true;
+        flags += 1;
+        if (dryMode) startDryTimer(index);
+      }
       updateHud();
       updateCell(index);
     }
@@ -1012,6 +1190,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     resetBtn.addEventListener('click', resetGame);
     flagBtn.addEventListener('click', function () {
       setFlagMode(!flagMode);
+    });
+    dryBtn.addEventListener('click', function () {
+      setDryMode(!dryMode);
     });
     levelButtons.forEach(function (button) {
       button.addEventListener('click', function () {
