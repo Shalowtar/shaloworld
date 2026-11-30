@@ -993,47 +993,55 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       return runs;
     }
 
-    function drawInkRibbon(points, color, opts) {
-      var n = points.length;
-      if (n < 2) return;
-      var widthBase = cell * (opts.width == null ? 0.95 : opts.width);
-      var alphaBase = opts.alpha == null ? 0.9 : opts.alpha;
+    // 像鼠标拖尾：沿身子每走一小段盖一枚半透明圆点，点与点叠满，
+    // 出来是一条边缘干净、头粗尾细、梢头自然淡掉的亮带——没有颗粒，也不往外甩碎点。
+    function drawTrailRun(points, color, opts) {
+      var m = points.length;
+      if (!m) return;
+      var n = Math.max(2, opts.n);
+      var i0 = opts.i0;
+      var i1 = opts.i1;
+      var headR = cell * (opts.headR == null ? 0.62 : opts.headR);
       var grow = opts.grow || 0;
-      var fadePower = opts.fade == null ? 1.3 : opts.fade;
-      // u 是"从头到尾"的进度，被切成几截时各截只占其中一段，深浅才接得上
-      var u0 = opts.u0 == null ? 0 : opts.u0;
-      var u1 = opts.u1 == null ? 1 : opts.u1;
-      // 用平头笔触首尾相接，避免每个接点叠出深色横纹
-      ctx.lineCap = 'butt';
-      ctx.lineJoin = 'round';
+      var alphaMul = opts.alphaMul == null ? 1 : opts.alphaMul;
+      var tailPow = opts.tail == null ? 3 : opts.tail;
+      var step = Math.max(cell * 0.15, opts.step || 0);
+      var span = Math.max(1, i1 - i0);
+      var stamps = [];
 
-      // 从尾画到头，头压在尾巴上面
-      for (var i = n - 1; i >= 1; i--) {
-        var u = u0 + (u1 - u0) * (i / (n - 1));
-        var fade = Math.pow(1 - u, fadePower);
-        var w = widthBase * (1 + grow) * (0.4 + 0.6 * fade);
-        var a = alphaBase * (0.2 + 0.8 * fade);
-        if (a <= 0.03) continue;
-        ctx.strokeStyle = rgba(color, a);
-        ctx.lineWidth = w;
-        ctx.beginPath();
-        ctx.moveTo(points[i].x, points[i].y);
-        ctx.lineTo(points[i - 1].x, points[i - 1].y);
-        ctx.stroke();
+      if (m === 1) stamps.push({ x: points[0].x, y: points[0].y, p: 0 });
+      for (var s = 1; s < m; s++) {
+        var dx = points[s].x - points[s - 1].x;
+        var dy = points[s].y - points[s - 1].y;
+        var len = Math.sqrt(dx * dx + dy * dy);
+        var k = Math.max(1, Math.round(len / step));
+        for (var j = 0; j < k; j++) {
+          var f = j / k;
+          stamps.push({ x: points[s - 1].x + dx * f, y: points[s - 1].y + dy * f, p: (s - 1 + f) / (m - 1) });
+        }
       }
+      if (m > 1) stamps.push({ x: points[m - 1].x, y: points[m - 1].y, p: 1 });
 
-      // 再压一层更宽的半透明，当作墨在纸上渗开
-      var bleed = opts.bleed == null ? 0.22 : opts.bleed;
-      if (bleed > 0) {
-        for (var j = n - 1; j >= 1; j--) {
-          var uj = u0 + (u1 - u0) * (j / (n - 1));
-          var fj = Math.pow(1 - uj, fadePower);
-          ctx.strokeStyle = rgba(color, alphaBase * fj * bleed);
-          ctx.lineWidth = widthBase * (1 + grow) * (0.4 + 0.6 * fj) * 1.35;
+      // 两遍：先一层很淡的外晕，再压实的芯。每枚点的透明度按"这里会盖住几枚"折算，
+      // 叠起来才是连贯的一条，不会看见一个个圆。
+      for (var pass = 0; pass < 2; pass++) {
+        var scale = pass === 0 ? 1.42 : 1;
+        var want = pass === 0 ? 0.12 : 0.95;
+        for (var t = 0; t < stamps.length; t++) {
+          var st = stamps[t];
+          var u = (i0 + st.p * span) / (n - 1);
+          if (u > 1) u = 1;
+          // 身子中段一直实，只有最后这一小截才散掉，才看得出脑袋和尾巴各在哪
+          var fade = 1 - Math.pow(u, tailPow);
+          if (fade <= 0.02) continue;
+          var r = headR * (1 + grow) * scale * (0.45 + 0.55 * fade);
+          var overlap = Math.max(1, Math.round((2 * r) / step));
+          var a = 1 - Math.pow(1 - Math.min(1, alphaMul * fade * want), 1 / overlap);
+          if (a <= 0.004) continue;
+          ctx.fillStyle = rgba(color, a);
           ctx.beginPath();
-          ctx.moveTo(points[j].x, points[j].y);
-          ctx.lineTo(points[j - 1].x, points[j - 1].y);
-          ctx.stroke();
+          ctx.arc(st.x, st.y, r, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
     }
@@ -1041,17 +1049,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     function drawSnake() {
       var color = zhuColor();
       var runs = snakeRuns();
-      var total = Math.max(1, snake.length - 1);
+      var n = snake.length;
       for (var r = 0; r < runs.length; r++) {
-        var pts = smoothPoints(runs[r].pts, 2);
-        drawInkRibbon(pts, color, {
-          width: 1.02,
-          alpha: 0.9,
-          fade: 1.28,
-          bleed: 0.2,
-          u0: runs[r].i0 / total,
-          u1: runs[r].i1 / total,
-        });
+        drawTrailRun(smoothPoints(runs[r].pts, 2), color, { n: n, i0: runs[r].i0, i1: runs[r].i1, headR: 0.62 });
       }
       var headPts = smoothPoints(runs[0].pts, 2);
       drawHead(headPts[0], color, 0, 1);
@@ -1097,33 +1097,18 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     /* ---------- 溃散 ---------- */
 
     function buildDeath() {
-      var total = Math.max(1, snake.length - 1);
       var runs = [];
-      var all = [];
       var src = snakeRuns();
       for (var r = 0; r < src.length; r++) {
-        var s = smoothPoints(src[r].pts, 2);
-        runs.push({ pts: s, u0: src[r].i0 / total, u1: src[r].i1 / total });
-        all = all.concat(s);
+        runs.push({ pts: smoothPoints(src[r].pts, 2), i0: src[r].i0, i1: src[r].i1 });
       }
-      var drops = [];
-      var count = 26;
-      for (var i = 0; i < count; i++) {
-        var idx = Math.min(all.length - 1, Math.floor(Math.random() * all.length));
-        var base = all[idx];
-        var ang = Math.random() * Math.PI * 2;
-        var speed = cell * (0.9 + Math.random() * 2.4);
-        drops.push({
-          x: base.x + (Math.random() - 0.5) * cell * 0.5,
-          y: base.y + (Math.random() - 0.5) * cell * 0.5,
-          vx: Math.cos(ang) * speed,
-          vy: Math.sin(ang) * speed,
-          r: cell * (0.09 + Math.random() * 0.2),
-          a: 0.35 + Math.random() * 0.5,
-          delay: Math.random() * 0.3,
-        });
-      }
-      return { t0: (window.performance && performance.now) ? performance.now() : Date.now(), runs: runs, head: all[0], drops: drops, color: zhuColor() };
+      return {
+        t0: (window.performance && performance.now) ? performance.now() : Date.now(),
+        runs: runs,
+        n: snake.length,
+        head: runs.length ? runs[0].pts[0] : null,
+        color: zhuColor(),
+      };
     }
 
     function drawDeath(ts) {
@@ -1131,52 +1116,30 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var now = (window.performance && performance.now) ? performance.now() : Date.now();
       var p = Math.max(0, Math.min(1, (now - death.t0) / DIE_MS));
       var color = death.color;
+      var fade = Math.pow(1 - p, 1.9);
 
+      // 整条拖尾一起化开：芯慢慢变粗、变淡，底下一层水痕摊得更开
       for (var k = 0; k < death.runs.length; k++) {
         var run = death.runs[k];
-        var seg = { u0: run.u0, u1: run.u1 };
-        // 身子一边化开一边淡下去
-        drawInkRibbon(run.pts, color, {
-          width: 1.02,
-          alpha: 0.85 * Math.pow(1 - p, 2.4),
-          fade: 1.28,
-          grow: 0.15 + p * 3,
-          bleed: 0.25 + p * 1.2,
-          u0: seg.u0,
-          u1: seg.u1,
+        var base = { n: death.n, i0: run.i0, i1: run.i1 };
+        drawTrailRun(run.pts, color, {
+          n: base.n,
+          i0: base.i0,
+          i1: base.i1,
+          headR: 0.62,
+          grow: p * 1.9,
+          alphaMul: fade,
         });
-        // 纸上再晕一层很淡的水痕
-        drawInkRibbon(run.pts, color, {
-          width: 1.02,
-          alpha: 0.13 * Math.pow(1 - p, 2),
-          fade: 1.0,
-          grow: 0.5 + p * 5,
-          bleed: 0,
-          u0: seg.u0,
-          u1: seg.u1,
+        drawTrailRun(run.pts, color, {
+          n: base.n,
+          i0: base.i0,
+          i1: base.i1,
+          headR: 0.62,
+          grow: 0.6 + p * 3.6,
+          alphaMul: 0.14 * Math.pow(1 - p, 2),
         });
       }
-      drawHead(death.head, color, p * 0.85, Math.pow(1 - p, 2));
-
-      // 溅出去的墨点
-      for (var i = 0; i < death.drops.length; i++) {
-        var d = death.drops[i];
-        var local = Math.max(0, (p - d.delay) / (1 - d.delay));
-        if (local <= 0) continue;
-        var t = local * DIE_MS / 1000;
-        var x = d.x + d.vx * t * 0.55;
-        var y = d.y + d.vy * t * 0.55 + 4 * local * local;
-        var a = Math.pow(1 - p, 2.2) * d.a;
-        var r = d.r * (1 + local * 0.7);
-        ctx.fillStyle = rgba(color, a * 0.7);
-        ctx.beginPath();
-        ctx.arc(x, y, r * 1.6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = rgba(color, a);
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      drawHead(death.head, color, p * 0.9, fade);
     }
 
     function draw(ts) {
