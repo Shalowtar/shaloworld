@@ -5,6 +5,19 @@ import SmallToc from '../../components/SmallToc.astro';
 import { GAMES } from '../../data/games';
 import type { TocGroup } from '../../utils/toc';
 
+/* 游戏分类和标签单独统计，不接入文章的分类页和标签页 */
+const categoryCounts = new Map<string, number>();
+const tagCounts = new Map<string, number>();
+for (const game of GAMES) {
+  const category = game.category ?? '游戏';
+  categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
+  for (const tag of game.tags) {
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+}
+const gameCategories = Array.from(categoryCounts, ([name, count]) => ({ name, count }));
+const gameTags = Array.from(tagCounts, ([name, count]) => ({ name, count }));
+
 const gameGroups: TocGroup[] = [];
 if (GAMES.length) {
   const byCategory = new Map<string, typeof GAMES>();
@@ -20,7 +33,7 @@ if (GAMES.length) {
       meta: `${list.length}`,
       children: list.map((game) => ({
         name: game.name,
-        href: game.href ?? '/game/#games',
+        href: game.href ?? `/game/#game-${game.slug}`,
         meta: game.status,
       })),
     });
@@ -30,7 +43,7 @@ if (GAMES.length) {
 }
 ---
 
-<BaseLayout title="游戏" description="做题做累了，来这里换换脑子。游戏清单先留好位置，之后陆续放进来。">
+<BaseLayout title="游戏" description="做题做累了，来这里换换脑子。游戏有独立的分类和标签，游戏之后放进来。">
   <div class="wrap">
     <section class="article-top">
       <Breadcrumb segments={[{ label: 'game' }]} />
@@ -40,28 +53,54 @@ if (GAMES.length) {
       </div>
     </section>
 
+    {
+      GAMES.length > 0 && (
+        <div class="game-facets" aria-label="游戏分类和标签">
+          <div class="facet-row">
+            <span class="facet-label">分类</span>
+            {gameCategories.map((category) => (
+              <span class="facet-chip">
+                {category.name}
+                <em>{category.count}</em>
+              </span>
+            ))}
+          </div>
+          <div class="facet-row">
+            <span class="facet-label">标签</span>
+            {gameTags.map((tag) => (
+              <span class="facet-chip">
+                {tag.name}
+                <em>{tag.count}</em>
+              </span>
+            ))}
+          </div>
+        </div>
+      )
+    }
+
     <div class="article-grid">
       <div class="page-main">
-        <!-- 游戏一条都还没放：往 src/data/games.ts 里加一条，这里就会自动出现 -->
-        <div class="projects" id="games">
+        <div class="game-cards" id="games">
           {
             GAMES.length > 0 ? (
               GAMES.map((game) => (
-                <article class="project">
-                  <div class="project-head">
-                    <h2>{game.name}</h2>
-                    {game.status && <span class="project-status">{game.status}</span>}
+                <article class="game-card" id={`game-${game.slug}`}>
+                  <div class="game-cover">
+                    <img src={game.cover} alt={`${game.name}封面`} loading="lazy" />
                   </div>
-                  <p>{game.summary}</p>
-                  <div class="project-foot">
-                    {game.tags.map((tag) => (
-                      <span class="tag">{tag}</span>
-                    ))}
-                    {game.href && (
-                      <a href={game.href}>
-                        开始 →
-                      </a>
-                    )}
+                  <div class="game-body">
+                    <div class="game-meta">
+                      <span class="game-category">分类 · {game.category ?? '游戏'}</span>
+                      {game.status && <span class="game-status">{game.status}</span>}
+                    </div>
+                    <h2>{game.name}</h2>
+                    <p class="game-summary">{game.summary}</p>
+                    <div class="game-tags">
+                      <span class="game-tags-label">标签</span>
+                      {game.tags.map((tag) => (
+                        <span class="game-tag">{tag}</span>
+                      ))}
+                    </div>
                   </div>
                 </article>
               ))
@@ -82,3 +121,157 @@ if (GAMES.length) {
     </div>
   </div>
 </BaseLayout>
+
+<style>
+  .game-facets {
+    display: grid;
+    gap: 9px;
+    padding: 15px 0 18px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .facet-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .facet-label {
+    width: 32px;
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+
+  .facet-chip {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 1px solid var(--rule-soft);
+    background: color-mix(in srgb, var(--paper-2) 80%, transparent);
+    font-family: var(--font-ui);
+    font-size: 0.68rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+
+  .facet-chip em {
+    font-family: var(--font-mono);
+    font-style: normal;
+    font-size: 0.56rem;
+    color: var(--accent);
+  }
+
+  .game-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    padding-top: 24px;
+  }
+
+  .game-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--paper-2) 76%, transparent);
+    box-shadow: 5px 5px 0 rgba(36, 30, 23, 0.06);
+  }
+
+  .game-cover {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-bottom: 1px solid var(--rule);
+    background: #e8dfcd;
+  }
+
+  .game-cover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .game-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 17px 18px 19px;
+  }
+
+  .game-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .game-category {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  .game-status {
+    font-family: var(--font-ui);
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .game-card h2 {
+    margin: 9px 0 6px;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 1.42rem;
+    line-height: 1.3;
+    color: var(--ink-strong);
+  }
+
+  .game-summary {
+    flex: 1;
+    margin: 0 0 14px;
+    font-size: 0.84rem;
+    line-height: 1.85;
+    color: var(--ink-soft);
+  }
+
+  .game-tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 11px;
+    border-top: 1px solid var(--rule-soft);
+  }
+
+  .game-tags-label {
+    margin-right: 2px;
+    font-family: var(--font-mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+  }
+
+  .game-tag {
+    padding: 2px 7px;
+    border: 1px solid var(--rule-soft);
+    font-family: var(--font-ui);
+    font-size: 0.64rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 640px) {
+    .game-cards {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+  }
+</style>

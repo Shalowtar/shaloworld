@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="墨蛇游戏封面">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eee7d8"/>
+      <stop offset="0.55" stop-color="#e8dfcd"/>
+      <stop offset="1" stop-color="#e2d7c2"/>
+    </linearGradient>
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M0 0H64M0 0V64" fill="none" stroke="#cbbda5" stroke-width="1" stroke-opacity="0.5"/>
+    </pattern>
+    <radialGradient id="vig" cx="50%" cy="45%" r="72%">
+      <stop offset="0.35" stop-color="#2b241b" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2b241b" stop-opacity="0.12"/>
+    </radialGradient>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" result="n"/>
+      <feColorMatrix in="n" type="saturate" values="0"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.035"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="1000" fill="url(#paper)"/>
+  <rect width="1600" height="1000" fill="url(#grid)" opacity="0.62"/>
+
+  <path d="M220 742 C 356 742 356 434 492 434 C 628 434 628 664 764 664 C 900 664 900 294 1036 294 C 1172 294 1172 536 1308 536"
+        fill="none" stroke="#17130e" stroke-width="36" stroke-linecap="round" opacity="0.94"/>
+  <path d="M220 742 C 356 742 356 434 492 434 C 628 434 628 664 764 664 C 900 664 900 294 1036 294 C 1172 294 1172 536 1308 536"
+        fill="none" stroke="#30271c" stroke-width="10" stroke-linecap="round" opacity="0.45"/>
+
+  <circle cx="1330" cy="536" r="30" fill="#17130e"/>
+  <circle cx="1341" cy="524" r="5" fill="#943726"/>
+
+  <g transform="translate(492 434) rotate(45)">
+    <rect x="-18" y="-18" width="36" height="36" fill="#943726" opacity="0.95"/>
+  </g>
+  <g transform="translate(1036 294) rotate(45)">
+    <rect x="-12" y="-12" width="24" height="24" fill="#943726" opacity="0.55"/>
+  </g>
+
+  <path d="M140 154 H 332" stroke="#943726" stroke-width="5" opacity="0.85"/>
+  <path d="M140 174 H 246" stroke="#17130e" stroke-width="2" opacity="0.35"/>
+
+  <rect width="1600" height="1000" fill="url(#vig)"/>
+  <rect width="1600" height="1000" filter="url(#grain)" opacity="0.55"/>
+  <rect x="16" y="16" width="1568" height="968" fill="none" stroke="#9f9078" stroke-width="2" opacity="0.55"/>
+</svg>
