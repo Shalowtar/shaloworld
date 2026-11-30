@@ -79,8 +79,42 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
         <div class="mine-actions">
           <button class="mine-btn" id="flag-mode" type="button" aria-pressed="false">泼朱</button>
-          <button class="mine-btn" id="dry-mode" type="button" aria-pressed="false">缺朱模式</button>
-          <button class="mine-btn" id="memory-mode" type="button" aria-pressed="false">记性不好</button>
+          <div class="mode-picker" data-mode-picker="dry">
+            <button class="mine-btn" id="dry-mode" type="button" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-controls="dry-options">缺朱模式</button>
+            <div class="mode-options" id="dry-options" role="group" aria-label="缺朱模式档位" hidden>
+              <button class="mode-option" type="button" data-mode="dry" data-seconds="7" aria-pressed="false">
+                <span class="mode-option-label">还行</span>
+                <span class="mode-option-time">7s</span>
+              </button>
+              <button class="mode-option" type="button" data-mode="dry" data-seconds="5" aria-pressed="false">
+                <span class="mode-option-label">有点</span>
+                <span class="mode-option-time">5s</span>
+              </button>
+              <button class="mode-option" type="button" data-mode="dry" data-seconds="3" aria-pressed="false">
+                <span class="mode-option-label">稀缺</span>
+                <span class="mode-option-time">3s</span>
+              </button>
+              <button class="mode-option mode-option-off" type="button" data-mode="dry" data-off="true" hidden>关闭模式</button>
+            </div>
+          </div>
+          <div class="mode-picker mode-picker--end" data-mode-picker="memory">
+            <button class="mine-btn" id="memory-mode" type="button" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-controls="memory-options">记性不好</button>
+            <div class="mode-options" id="memory-options" role="group" aria-label="记性模式档位" hidden>
+              <button class="mode-option" type="button" data-mode="memory" data-seconds="7" aria-pressed="false">
+                <span class="mode-option-label">记性：一般</span>
+                <span class="mode-option-time">7s</span>
+              </button>
+              <button class="mode-option" type="button" data-mode="memory" data-seconds="5" aria-pressed="false">
+                <span class="mode-option-label">记性：差</span>
+                <span class="mode-option-time">5s</span>
+              </button>
+              <button class="mode-option" type="button" data-mode="memory" data-seconds="3" aria-pressed="false">
+                <span class="mode-option-label">记性：很差</span>
+                <span class="mode-option-time">3s</span>
+              </button>
+              <button class="mode-option mode-option-off" type="button" data-mode="memory" data-off="true" hidden>关闭模式</button>
+            </div>
+          </div>
           <button class="mine-btn mine-btn-primary" id="reset" type="button" aria-keyshortcuts="R">重开</button>
         </div>
       </div>
@@ -95,8 +129,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
       <p class="mine-help">
         左键：翻开；已翻开的数字格在朱墨数凑够时，可一次翻开周围。右键：泼朱。切到「泼朱」后，点击或鼠标左键泼朱。按 R 重开。
-        <span class="mode-note">缺朱模式：泼出的朱墨会在约 5 秒内慢慢向下流走并淡去，记得及时补泼。</span>
-        <span class="mode-note">记性不好：每 5 秒随机挑一个已翻开的数字，先乱跳约 2 秒，再溃散消失；溃散后这一格不再连开。</span>
+        <span class="mode-note">缺朱模式：可选还行 7 秒、有点 5 秒、稀缺 3 秒；泼出的朱墨会按所选时间慢慢流走并淡去。</span>
+        <span class="mode-note">记性不好：可选记性一般 7 秒、差 5 秒、很差 3 秒；每隔这段时间随机挑一个已翻开的数字，先乱跳约 2 秒，再溃散消失。</span>
         <span class="mode-note">离线：在游戏卡片点「离线下载」，等显示「已离线」后断网也能玩。</span>
       </p>
     </section>
@@ -210,7 +244,103 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
   .mine-actions {
     display: flex;
+    align-items: flex-start;
     gap: 8px;
+  }
+
+  .mode-picker {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .mode-picker .mine-btn {
+    width: 100%;
+  }
+
+  .mode-options {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 40;
+    display: flex;
+    min-width: 172px;
+    flex-direction: column;
+    padding: 4px;
+    border: 1px solid var(--rule);
+    background: var(--paper-2);
+    box-shadow: 0 10px 24px rgba(53, 42, 28, 0.13);
+  }
+
+  .mode-options[hidden] {
+    display: none;
+  }
+
+  .mode-picker--end .mode-options {
+    right: 0;
+    left: auto;
+  }
+
+  .mode-option[hidden] {
+    display: none;
+  }
+
+  .mode-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    width: 100%;
+    padding: 8px 9px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 0.7rem;
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .mode-option + .mode-option {
+    border-top: 1px solid var(--rule-soft);
+  }
+
+  .mode-option:hover {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    color: var(--accent);
+  }
+
+  .mode-option[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    color: var(--accent);
+  }
+
+  .mode-option-time {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+  }
+
+  .mode-option[aria-pressed='true'] .mode-option-time {
+    color: var(--accent);
+  }
+
+  .mode-option-off {
+    margin-top: 2px;
+    border-top: 1px solid var(--rule);
+    color: var(--accent);
+  }
+
+  .mode-option-off::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    margin-right: 7px;
+    background: var(--accent);
+    border-radius: 50%;
   }
 
   .mine-btn {
@@ -322,14 +452,36 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     }
 
     .mine-actions {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       width: 100%;
       gap: 6px;
+    }
+
+    .mode-picker {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .mode-picker .mine-btn {
+      padding-right: 4px;
+      padding-left: 4px;
+      font-size: 0.64rem;
+      letter-spacing: 0.02em;
     }
 
     .mine-actions .mine-btn {
       flex: 1;
       padding-left: 5px;
       padding-right: 5px;
+    }
+
+    .mine-actions .mode-picker .mine-btn {
+      padding-right: 2px;
+      padding-left: 2px;
+      font-size: 0.6rem;
+      letter-spacing: 0;
+      white-space: nowrap;
     }
 
     .mine-status {
@@ -607,7 +759,14 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     const dryBtn = document.getElementById('dry-mode');
     const memoryBtn = document.getElementById('memory-mode');
     const resetBtn = document.getElementById('reset');
+    const dryPicker = dryBtn.closest('.mode-picker');
+    const memoryPicker = memoryBtn.closest('.mode-picker');
+    const modePickers = Array.from(document.querySelectorAll('.mode-picker'));
+    const modeOptions = Array.from(document.querySelectorAll('.mode-option'));
     const levelButtons = Array.from(document.querySelectorAll('.level-btn'));
+
+    const DRY_LEVELS = { 7: '还行', 5: '有点', 3: '稀缺' };
+    const MEMORY_LEVELS = { 7: '一般', 5: '差', 3: '很差' };
 
     const MINE_PATH =
       'M11.6 3.6C14.7 3.1 16.8 5.8 15.9 9C18.4 10.1 20 13.6 17.3 15.2C15.2 17.4 11.8 17 10.6 14.8C8.2 16.6 5.9 15.4 5.9 12.8C3.6 11.4 4.4 8.4 6.7 7.5C7.4 5.1 9.7 4.3 11.6 5.6C10.9 4.2 11.1 3.7 11.6 3.6Z';
@@ -659,9 +818,9 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     let flagMode = false;
     let dryMode = false;
     let memoryMode = false;
-    const DRY_LIFETIME = 5000;
+    let dryLifetime = 5000;
+    let memoryInterval = 5000;
     const dryTimers = new Map();
-    const MEMORY_INTERVAL = 5000;
     const MEMORY_JITTER = 2000;
     const MEMORY_DISSOLVE = 700;
     const MEMORY_FLICKER = 90;
@@ -710,6 +869,45 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       statusEl.textContent = text;
     }
 
+    function dryLabel(ms) {
+      return DRY_LEVELS[Math.round(ms / 1000)] || DRY_LEVELS[5];
+    }
+
+    function memoryLabel(ms) {
+      return MEMORY_LEVELS[Math.round(ms / 1000)] || MEMORY_LEVELS[5];
+    }
+
+    function updateModeOptions(mode) {
+      const active = mode === 'dry' ? dryMode : memoryMode;
+      const seconds = (mode === 'dry' ? dryLifetime : memoryInterval) / 1000;
+      modeOptions.forEach(function (option) {
+        if (option.dataset.mode !== mode) return;
+        if (option.dataset.off === 'true') {
+          option.hidden = !active;
+          return;
+        }
+        option.setAttribute(
+          'aria-pressed',
+          active && Number(option.dataset.seconds) === seconds ? 'true' : 'false'
+        );
+      });
+    }
+
+    function closeModeMenus(except) {
+      modePickers.forEach(function (picker) {
+        const options = picker.querySelector('.mode-options');
+        const trigger = picker.querySelector('.mine-btn');
+        const open = picker === except;
+        options.hidden = !open;
+        trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
+
+    function toggleModePicker(picker) {
+      const options = picker.querySelector('.mode-options');
+      closeModeMenus(options.hidden ? picker : null);
+    }
+
     function setFlagMode(next) {
       flagMode = next;
       flagBtn.setAttribute('aria-pressed', flagMode ? 'true' : 'false');
@@ -718,11 +916,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     }
 
     function resetStatusText() {
-      if (dryMode && memoryMode) {
-        return '缺朱模式与记性不好已开。点开第一格开始。';
-      }
-      if (dryMode) return '缺朱模式已开。点开第一格开始，朱墨会慢慢流走。';
-      if (memoryMode) return '记性不好已开。点开第一格开始，数字会隔一会儿自己忘掉。';
+      const active = [];
+      if (dryMode) active.push('缺朱：' + dryLabel(dryLifetime));
+      if (memoryMode) active.push('记性：' + memoryLabel(memoryInterval));
+      if (active.length) return active.join('；') + ' 已开。点开第一格开始。';
       return '点开第一格开始。左键翻开，右键泼朱。';
     }
 
@@ -833,7 +1030,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
     function startMemoryCycle() {
       if (!memoryMode || memoryTimer !== null || state !== 'playing') return;
-      memoryTimer = window.setInterval(memoryTick, MEMORY_INTERVAL);
+      memoryTimer = window.setInterval(memoryTick, memoryInterval);
     }
 
     function stopMemoryCycle() {
@@ -852,13 +1049,16 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       }
     }
 
-    function setMemoryMode(next) {
-      if (next === memoryMode) return;
+    function setMemoryMode(next, seconds) {
+      const nextInterval = next ? Number(seconds) * 1000 || memoryInterval : memoryInterval;
+      if (next === memoryMode && (!next || nextInterval === memoryInterval)) return false;
       memoryMode = next;
+      if (next) memoryInterval = nextInterval;
       memoryBtn.setAttribute('aria-pressed', memoryMode ? 'true' : 'false');
-      memoryBtn.textContent = memoryMode ? '记性：开' : '记性不好';
+      memoryBtn.textContent = memoryMode ? '记性：' + memoryLabel(memoryInterval) : '记性不好';
       board.dataset.memoryMode = memoryMode ? 'true' : 'false';
       shell.dataset.memoryMode = memoryMode ? 'true' : 'false';
+      updateModeOptions('memory');
 
       if (!memoryMode) {
         stopMemoryCycle();
@@ -874,15 +1074,18 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         if (state === 'ready' || state === 'playing') {
           setStatus('记性不好已关，数字都回来了。');
         }
-        return;
+        return true;
       }
 
+      stopMemoryCycle();
       startMemoryCycle();
+      const secondsLabel = String(memoryInterval / 1000);
       if (state === 'ready') {
-        setStatus('记性不好已开。点开第一格开始，数字会隔一会儿自己忘掉。');
+        setStatus('记性：' + memoryLabel(memoryInterval) + ' 已开，每 ' + secondsLabel + ' 秒会忘掉一个数字。点开第一格开始。');
       } else if (state === 'playing') {
-        setStatus('记性不好：每 5 秒会有一个数字乱跳，约 2 秒后溃散。');
+        setStatus('记性：' + memoryLabel(memoryInterval) + '，每 ' + secondsLabel + ' 秒会有一个数字乱跳，约 2 秒后溃散。');
       }
+      return true;
     }
 
     function clearDryTimer(index) {
@@ -928,18 +1131,21 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         clearDryTimer(index);
         updateHud();
         updateCell(index);
-      }, DRY_LIFETIME);
+      }, dryLifetime);
 
       dryTimers.set(index, { remove: remove });
     }
 
-    function setDryMode(next) {
-      if (next === dryMode) return;
+    function setDryMode(next, seconds) {
+      const nextLifetime = next ? Number(seconds) * 1000 || dryLifetime : dryLifetime;
+      if (next === dryMode && (!next || nextLifetime === dryLifetime)) return false;
       dryMode = next;
+      if (next) dryLifetime = nextLifetime;
       dryBtn.setAttribute('aria-pressed', dryMode ? 'true' : 'false');
-      dryBtn.textContent = dryMode ? '缺朱：开' : '缺朱模式';
+      dryBtn.textContent = dryMode ? '缺朱：' + dryLabel(dryLifetime) : '缺朱模式';
       board.dataset.dryMode = dryMode ? 'true' : 'false';
       shell.dataset.dryMode = dryMode ? 'true' : 'false';
+      updateModeOptions('dry');
 
       if (!dryMode) {
         clearAllDryTimers();
@@ -952,15 +1158,19 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         if (state === 'ready' || state === 'playing') {
           setStatus('缺朱模式已关，朱墨会留在格子里。');
         }
-        return;
+        return true;
       }
 
       for (let i = 0; i < cells.length; i += 1) {
         if (cells[i].flagged) startDryTimer(i);
       }
-      if (state === 'ready' || state === 'playing') {
-        setStatus('缺朱模式：朱墨会慢慢流走，记得及时补泼。');
+      const secondsLabel = String(dryLifetime / 1000);
+      if (state === 'ready') {
+        setStatus('缺朱：' + dryLabel(dryLifetime) + ' 已开，朱墨约 ' + secondsLabel + ' 秒会流走。点开第一格开始。');
+      } else if (state === 'playing') {
+        setStatus('缺朱：' + dryLabel(dryLifetime) + '，朱墨约 ' + secondsLabel + ' 秒会流走，记得补泼。');
       }
+      return true;
     }
 
     function setBoardState() {
@@ -1553,11 +1763,31 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     flagBtn.addEventListener('click', function () {
       setFlagMode(!flagMode);
     });
-    dryBtn.addEventListener('click', function () {
-      setDryMode(!dryMode);
+    dryBtn.addEventListener('click', function (event) {
+      event.stopPropagation();
+      toggleModePicker(dryPicker);
     });
-    memoryBtn.addEventListener('click', function () {
-      setMemoryMode(!memoryMode);
+    memoryBtn.addEventListener('click', function (event) {
+      event.stopPropagation();
+      toggleModePicker(memoryPicker);
+    });
+    modeOptions.forEach(function (option) {
+      option.addEventListener('click', function () {
+        const mode = option.dataset.mode;
+        if (option.dataset.off === 'true') {
+          if (mode === 'dry') setDryMode(false);
+          else setMemoryMode(false);
+        } else {
+          const seconds = Number(option.dataset.seconds);
+          if (mode === 'dry') setDryMode(true, seconds);
+          else setMemoryMode(true, seconds);
+        }
+        closeModeMenus(null);
+      });
+    });
+    document.addEventListener('click', function (event) {
+      if (event.target.closest('.mode-picker')) return;
+      closeModeMenus(null);
     });
     levelButtons.forEach(function (button) {
       button.addEventListener('click', function () {
@@ -1570,6 +1800,17 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       const target = event.target;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       if (event.repeat) return;
+      if (event.key === 'Escape') {
+        const openPicker = modePickers.find(function (picker) {
+          return !picker.querySelector('.mode-options').hidden;
+        });
+        if (openPicker) {
+          closeModeMenus(null);
+          openPicker.querySelector('.mine-btn').focus();
+          event.preventDefault();
+        }
+        return;
+      }
       if (event.key === 'f' || event.key === 'F') {
         setFlagMode(!flagMode);
         event.preventDefault();
