@@ -3,7 +3,7 @@ import Breadcrumb from '../../../components/Breadcrumb.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="贪吃的小朱" description="小朱贪吃小墨，吃得越多颜色越深。经典模式，三档难度，可选障碍。">
+<BaseLayout title="贪吃的小朱" description="小朱偷吃小小墨，偷得越多颜色越深。经典模式，三档难度，可选障碍。">
   <div class="wrap xz-page">
     <section class="article-top">
       <Breadcrumb segments={[{ label: 'game', href: '/game/' }, { label: '贪吃的小朱' }]} />
@@ -15,7 +15,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <h1>贪吃的小朱</h1>
 
       <p class="standfirst">
-        小朱爱吃墨。每吃一颗小墨，身子长一截，颜色也深一层；转过弯时笔锋会自己圆过去，尾巴越拖越淡。走到纸边不会散，它会从对面那头钻出来；撞到自己也不要紧，墨叠墨而已——只有石头会让它躺平。
+        小朱馋墨。每偷吃一颗小小墨，身子长一截，颜色也深一层；转过弯时笔锋会自己圆过去，尾巴越拖越淡。走到纸边不会散，它会从对面那头钻出来；撞到自己也不要紧，墨叠墨而已——只有石头会让它躺平。
       </p>
 
       <div class="article-meta">
@@ -43,7 +43,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <div class="xz-hud">
         <div class="xz-stats" aria-label="游戏状态">
           <div class="stat">
-            <span>吃了</span>
+            <span>偷吃</span>
             <strong id="xz-score">00</strong>
           </div>
           <div class="stat">
@@ -103,7 +103,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       </p>
 
       <div class="board-wrap" id="board-wrap">
-        <canvas id="snake-canvas" width="441" height="441" aria-label="小朱与小墨的游戏画面"></canvas>
+        <canvas id="snake-canvas" width="441" height="441" aria-label="小朱与小小墨的游戏画面"></canvas>
         <div class="xz-overlay" id="xz-overlay">
           <p class="overlay-kicker" id="overlay-kicker">准备</p>
           <h2 id="overlay-title">小朱在等墨</h2>
@@ -115,7 +115,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       <p class="xz-help">
         方向键或 WASD 转向，手机上直接滑动；空格暂停，R 重开。
         <span class="help-note">纸边是通的，走到边上会从对面出来，两头都不算撞；撞到自己也不算输，墨叠在墨上会沉一点。只有石头会让小朱散成一团墨。</span>
-        <span class="help-note">吃到的小墨越多，小朱越深，但最深只到偏暗的朱色，不会真变成墨。</span>
+        <span class="help-note">偷吃到的小小墨越多，小朱越深，但最深只到偏暗的朱色，不会真变成墨。</span>
         <span class="help-note">换难度或换障碍会直接开新的一局；最高分按难度分别记。</span>
       </p>
     </section>
@@ -755,7 +755,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       } else if (next === 'won') {
         overlayKicker.textContent = '满场';
         overlayTitle.textContent = '整张纸都是小朱';
-        overlayText.textContent = '吃掉 ' + score + ' 颗小墨，把格子占满了。';
+        overlayText.textContent = '偷吃了 ' + score + ' 个小小墨，把格子占满了。';
         startBtn.textContent = '再来一局';
       }
     }
@@ -811,7 +811,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var best = readBest();
       if (score > best) saveBest(score);
       setPhase('won');
-      setStatus('整场都吃完了，' + score + ' 颗小墨。');
+      setStatus('整场都被小朱偷吃干净了，' + score + ' 个小小墨。');
     }
 
     /* ---------- 绘制 ---------- */
@@ -1189,7 +1189,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (phase === 'ready' || phase === 'dead' || phase === 'won') {
         resetGame();
         setPhase('playing');
-        setStatus('吃小墨。纸边是通的，走出去会从对面回来；避开石头就好。');
+        setStatus('偷吃小小墨。纸边是通的，走出去会从对面回来；避开石头就好。');
       } else if (phase === 'paused') {
         setPhase('playing');
         setStatus('接着吃。');
