@@ -1,14 +1,9 @@
 const CACHE_PREFIX = 'shaloworld-offline-';
-const CACHE_NAME = CACHE_PREFIX + 'v2-2026-12-01';
+const CACHE_NAME = CACHE_PREFIX + 'v3-2026-12-01';
 const GAME_PAGE = '/game/minesweeper/';
 const GAME_HOME = '/game/';
 const FONT_CSS = '/fonts/wenkai/lxgwwenkai-regular.css';
-const CORE_ASSETS = [
-  GAME_HOME,
-  GAME_PAGE,
-  '/icon.svg',
-  '/images/games/minesweeper.svg',
-];
+const EXTRA_ASSETS = ['/icon.svg', '/images/games/minesweeper.svg'];
 
 function isAssetPath(pathname) {
   return pathname.startsWith('/_astro/')
@@ -27,6 +22,10 @@ function isGameHomePath(pathname) {
   return pathname === GAME_HOME
     || pathname === GAME_HOME.slice(0, -1)
     || pathname === '/game/index.html';
+}
+
+function absolutePath(path) {
+  return new URL(path, self.location.origin).href;
 }
 
 async function putUrl(cache, url) {
@@ -50,60 +49,108 @@ function extractAssetUrls(html, baseUrl) {
     if (url.origin !== self.location.origin || !isAssetPath(url.pathname)) continue;
     urls.add(url.href);
   }
-  return Array.from(urls);
+  return urls;
 }
 
-async function cacheHtmlAssets(cache, html, baseUrl) {
-  const urls = extractAssetUrls(html, baseUrl);
-  await Promise.allSettled(urls.map((url) => putUrl(cache, url).catch(() => null)));
-}
-
-async function cacheFontCss(cache) {
-  const cssUrl = new URL(FONT_CSS, self.location.origin).href;
-  const response = await fetch(new Request(cssUrl, { cache: 'reload' }));
-  if (!response.ok) return null;
-  const text = await response.clone().text();
-  await cache.put(new Request(cssUrl), response);
-  return { cssUrl, text };
-}
-
-async function cacheFonts(cache) {
-  const fontCss = await cacheFontCss(cache);
-  if (!fontCss) return;
-  const urls = [];
-  for (const match of fontCss.text.matchAll(/url\(([^)]+)\)/g)) {
+function extractFontUrls(cssText, cssUrl) {
+  const urls = new Set();
+  for (const match of cssText.matchAll(/url\(([^)]+)\)/g)) {
     let raw = match[1].trim().replace(/^['"]|['"]$/g, '');
     if (!raw || raw.startsWith('data:')) continue;
     try {
-      const url = new URL(raw, fontCss.cssUrl);
-      if (url.origin === self.location.origin) urls.push(url.href);
+      const url = new URL(raw, cssUrl);
+      if (url.origin === self.location.origin) urls.add(url.href);
     } catch {
       // 忽略解析不了的字体地址
     }
   }
-  await Promise.allSettled(urls.map((url) => putUrl(cache, url).catch(() => null)));
+  return urls;
 }
 
-async function cachePage(cache, pagePath) {
-  const pageUrl = new URL(pagePath, self.location.origin).href;
-  const response = await fetch(new Request(pageUrl, { cache: 'reload' }));
-  if (!response.ok) throw new Error('Cache page failed: ' + pagePath);
-  const html = await response.clone().text();
-  await cache.put(new Request(pageUrl), response);
-  await cacheHtmlAssets(cache, html, pageUrl);
+async function collectGameAssets(cache) {
+  const pageUrl = absolutePath(GAME_PAGE);
+  const pageResponse = await fetch(new Request(pageUrl, { cache: 'reload' }));
+  if (!pageResponse.ok) throw new Error('游戏页面下载失败');
+  const pageHtml = await pageResponse.clone().text();
+  await cache.put(new Request(pageUrl), pageResponse);
+
+  const urls = extractAssetUrls(pageHtml, pageUrl);
+
+  // 游戏列表页也顺手存一份，返回游戏页时不用联网
+  try {
+    const homeUrl = absolutePath(GAME_HOME);
+    const homeResponse = await fetch(new Request(homeUrl, { cache: 'reload' }));
+    if (homeResponse.ok) {
+      const homeHtml = await homeResponse.clone().text();
+      await cache.put(new Request(homeUrl), homeResponse);
+      for (const url of extractAssetUrls(homeHtml, homeUrl)) urls.add(url);
+    }
+  } catch {
+    // 游戏列表页失败不影响游戏页离线
+  }
+
+  const fontCssUrl = absolutePath(FONT_CSS);
+  const fontCssResponse = await fetch(new Request(fontCssUrl, { cache: 'reload' }));
+  if (fontCssResponse.ok) {
+    const fontCssText = await fontCssResponse.clone().text();
+    await cache.put(new Request(fontCssUrl), fontCssResponse);
+    for (const url of extractFontUrls(fontCssText, fontCssUrl)) urls.add(url);
+  }
+
+  for (const path of EXTRA_ASSETS) urls.add(absolutePath(path));
+
+  return { pageUrl, urls: Array.from(urls) };
+}
+
+function report(port, payload) {
+  if (!port) return;
+  try {
+    port.postMessage(payload);
+  } catch {
+    // 页面已经关掉，不用管
+  }
+}
+
+async function cacheGame(port) {
+  report(port, { type: 'progress', phase: 'prepare' });
+  const cache = await caches.open(CACHE_NAME);
+  const { pageUrl, urls } = await collectGameAssets(cache);
+  const total = urls.length;
+  let done = 0;
+  let index = 0;
+
+  report(port, { type: 'progress', phase: 'download', done, total });
+
+  async function worker() {
+    while (true) {
+      const position = index;
+      index += 1;
+      if (position >= urls.length) return;
+      try {
+        await putUrl(cache, urls[position]);
+      } catch {
+        // 单个字体/资源失败不阻断整个离线包
+      }
+      done += 1;
+      report(port, { type: 'progress', phase: 'download', done, total });
+    }
+  }
+
+  const workers = [];
+  for (let i = 0; i < Math.min(6, urls.length); i += 1) {
+    workers.push(worker());
+  }
+  await Promise.all(workers);
+
+  const pageCached = await cache.match(pageUrl);
+  const keys = await cache.keys();
+  const hasCss = keys.some((key) => key.url.includes('/_astro/'));
+  if (!pageCached || !hasCss) throw new Error('离线包不完整');
+  return { total };
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(CORE_ASSETS.map((url) => putUrl(cache, new URL(url, self.location.origin).href).catch(() => null)));
-    await Promise.allSettled([
-      cachePage(cache, GAME_PAGE),
-      cachePage(cache, GAME_HOME),
-      cacheFontCss(cache),
-    ]);
-    await self.skipWaiting();
-  })());
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
@@ -113,24 +160,29 @@ self.addEventListener('activate', (event) => {
       .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
       .map((key) => caches.delete(key)));
     await self.clients.claim();
-    const cache = await caches.open(CACHE_NAME);
-    await cacheFonts(cache).catch(() => null);
   })());
 });
 
-async function networkFirstPage(event, request, cacheKey) {
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type !== 'CACHE_GAME') return;
+  const port = event.ports && event.ports[0];
+  if (!port) return;
+  event.waitUntil((async () => {
+    try {
+      const result = await cacheGame(port);
+      report(port, { type: 'ready', total: result.total });
+    } catch (error) {
+      report(port, { type: 'error', message: String(error && error.message ? error.message : error) });
+    }
+  })());
+});
+
+// 页面联网时不用缓存；断网时只读已经明确下载好的离线包
+async function networkFirstPage(request, cacheKey) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const response = await fetch(request);
-    if (!response || !response.ok) throw new Error('Page request failed');
-    await cache.put(new Request(cacheKey), response.clone());
-    if ((response.headers.get('content-type') || '').includes('text/html')) {
-      const htmlPromise = response.clone().text()
-        .then((html) => cacheHtmlAssets(cache, html, new URL(cacheKey, self.location.origin).href))
-        .catch(() => null);
-      event.waitUntil(htmlPromise);
-    }
-    return response;
+    return await fetch(request);
   } catch {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
@@ -138,15 +190,11 @@ async function networkFirstPage(event, request, cacheKey) {
   }
 }
 
-async function cacheFirstAsset(event, request) {
+async function cacheFirstAsset(request) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request, { ignoreSearch: true });
   if (cached) return cached;
-  const response = await fetch(request);
-  if (response && response.ok) {
-    event.waitUntil(cache.put(request, response.clone()).catch(() => null));
-  }
-  return response;
+  return fetch(request);
 }
 
 self.addEventListener('fetch', (event) => {
@@ -158,16 +206,16 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     if (isGamePagePath(url.pathname)) {
-      event.respondWith(networkFirstPage(event, request, GAME_PAGE));
+      event.respondWith(networkFirstPage(request, GAME_PAGE));
       return;
     }
     if (isGameHomePath(url.pathname)) {
-      event.respondWith(networkFirstPage(event, request, GAME_HOME));
+      event.respondWith(networkFirstPage(request, GAME_HOME));
     }
     return;
   }
 
   if (isAssetPath(url.pathname)) {
-    event.respondWith(cacheFirstAsset(event, request));
+    event.respondWith(cacheFirstAsset(request));
   }
 });
