@@ -1407,10 +1407,10 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
     /* ---------- 吃撑消化：脑袋绕着九宫格转，身子一圈圈往里收 ---------- */
 
-    var COIL_R_OUT = 1.14; // 最外一圈离中心的距离（格）
-    var COIL_R_STEP = 0.3; // 每多绕一圈就往里收这么多
-    var COIL_R_MIN = 0.24;
-    var COIL_LAP = 8; // 一圈 8 格
+    var COIL_R_OUT = 1.5; // 最外一圈离中心的距离（格）
+    var COIL_R_STEP = 0.62; // 每多绕一圈就往里收这么多
+    var COIL_R_MIN = 0.28;
+
 
     function drawDigest() {
       if (!digest) return null;
@@ -1420,7 +1420,6 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var ccx = offset + (digest.cx + 0.5) * cell;
       var ccy = offset + (digest.cy + 0.5) * cell;
       var pts = [];
-      var wound = Math.min(1, digest.steps / Math.max(1, digest.total));
       for (var i = 0; i < n; i++) {
         var o = cellOrigin(body[i]);
         var px = o.x + cell / 2;
@@ -1462,16 +1461,16 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
           n: n,
           i0: runs[r].i0,
           i1: runs[r].i1,
-          // 越盘越紧，条子跟着收细，层层之间才留得下缝
-          headR: 0.62 - 0.3 * wound,
-          grow: -0.06 * wound,
-          tailPow: 3 - 1.4 * wound,
-          alphaMul: 0.88,
+          // 盘起来只变短，粗细保持不变，像同一支笔画出来的
+          headR: 0.62,
+          grow: 0,
+          tailPow: 3,
+          alphaMul: 0.9,
         });
       }
       var head = runs.length && runs[0].pts.length ? runs[0].pts[0] : null;
       if (head) {
-        drawHead(head, color, -0.22 * wound, 1);
+        drawHead(head, color, 0, 1);
         drawEyes(head);
       }
       return head;
