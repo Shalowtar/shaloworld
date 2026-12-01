@@ -549,8 +549,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     var BOARD_MAX = 700;
     var DIE_MS = 1500;
     var MEAL_LIMIT = 30; // 偷吃到这么多个就撑了，要原地消化
-    var DIGEST_MS = 2700; // 整段消化，含盘卷动画
-    var COIL_MS = 1200; // 身子盘成九宫格用多久
+    var DIGEST_MS = 3500; // 整段消化，含绕圈盘身
+    var COIL_MS = 2400; // 脑袋带身子绕九宫格绕多久
     var BASE_GROWTH = 2; // 每消化一次，底子长两格
     var INIT_LEN = 3;
 
@@ -897,18 +897,17 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       return (window.performance && performance.now) ? performance.now() : Date.now();
     }
 
-    // 从中心一格一格往外绕，九格刚好盘成 3 × 3
-    function coilCells(cx, cy) {
+    // 九宫格外圈那 8 格，绕一圈正好回到起点；正中间那格留成空
+    function ringCells(cx, cy) {
       return [
-        { x: cx, y: cy },
-        { x: cx + 1, y: cy },
-        { x: cx + 1, y: cy - 1 },
         { x: cx, y: cy - 1 },
-        { x: cx - 1, y: cy - 1 },
-        { x: cx - 1, y: cy },
-        { x: cx - 1, y: cy + 1 },
-        { x: cx, y: cy + 1 },
+        { x: cx + 1, y: cy - 1 },
+        { x: cx + 1, y: cy },
         { x: cx + 1, y: cy + 1 },
+        { x: cx, y: cy + 1 },
+        { x: cx - 1, y: cy + 1 },
+        { x: cx - 1, y: cy },
+        { x: cx - 1, y: cy - 1 },
       ];
     }
 
@@ -916,20 +915,64 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       var head = snake[0];
       var cx = Math.min(GRID - 2, Math.max(1, head.x));
       var cy = Math.min(GRID - 2, Math.max(1, head.y));
+      var ring = ringCells(cx, cy);
+      // 从离脑袋最近的那格起步，顺着现在的走向绕，这样不会突兀地拐一下
+      var best = 0;
+      var bestD = 99;
+      for (var i = 0; i < ring.length; i++) {
+        var d = Math.abs(ring[i].x - head.x) + Math.abs(ring[i].y - head.y);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      }
+      var ahead = ring[(best + 1) % ring.length];
+      var behind = ring[(best + ring.length - 1) % ring.length];
+      var forwardScore = (ahead.x - ring[best].x) * dir.x + (ahead.y - ring[best].y) * dir.y;
+      var backwardScore = (behind.x - ring[best].x) * dir.x + (behind.y - ring[best].y) * dir.y;
+      var step = forwardScore >= backwardScore ? 1 : -1;
+
+      var body = snake.slice();
+      var steps = Math.max(1, body.length);
       digest = {
         t0: nowMs(),
         from: snake.slice(),
-        coil: coilCells(cx, cy),
-        cx: cx,
-        cy: cy,
+        body: body,
+        ring: ring,
+        ri: best,
+        step: step,
+        steps: 0,
+        total: steps,
+        stepMs: COIL_MS / steps,
       };
       dir = { x: 1, y: 0 };
       queue = [];
       setPhase('digest');
       var spot = headSpot();
       showToast('小小墨真香', spot);
-      setStatus('吃太多了，原地打卷消化一会儿……');
+      setStatus('吃太多了，绕着九宫格打卷消化……');
       updateHud();
+    }
+
+    // 消化里每走一步：脑袋往环上挪一格，尾巴跟着收一格——就是平时走路的规矩
+    function coilStep() {
+      if (!digest) return;
+      var n = digest.ring.length;
+      digest.ri = (digest.ri + digest.step + n) % n;
+      var next = digest.ring[digest.ri];
+      var prev = digest.body[0];
+      digest.body.unshift({ x: next.x, y: next.y });
+      digest.body.pop();
+      dir = { x: next.x - prev.x, y: next.y - prev.y };
+    }
+
+    function advanceDigest() {
+      if (!digest) return;
+      var want = Math.min(digest.total, Math.floor((nowMs() - digest.t0) / digest.stepMs));
+      while (digest.steps < want) {
+        coilStep();
+        digest.steps++;
+      }
     }
 
     // 小朱的脑袋在页面上的位置，纸条就从这儿往上冒
@@ -952,7 +995,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 
     function finishDigest() {
       baseLen += BASE_GROWTH;
-      var src = digest && digest.from ? digest.from : snake;
+      // 就着盘在环上的那截继续走，不吃一口回原样的硬跳
+      var src = digest && digest.body ? digest.body : snake;
       snake = src.slice(0, Math.min(baseLen, src.length));
       queue = [];
       digest = null;
@@ -1361,57 +1405,41 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       drawHead(death.head, color, p * 0.9, fade);
     }
 
-    /* ---------- 吃撑消化：长身子一点点卷进去，盘成九宫格 ---------- */
+    /* ---------- 吃撑消化：脑袋绕着九宫格转，身子一圈圈往里收 ---------- */
 
-    function easeInOut(t) {
-      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    }
+    var COIL_R_OUT = 1.14; // 最外一圈离中心的距离（格）
+    var COIL_R_STEP = 0.3; // 每多绕一圈就往里收这么多
+    var COIL_R_MIN = 0.24;
+    var COIL_LAP = 8; // 一圈 8 格
 
-    // 身子穿过纸边时格子号会突然掉头，先给每个点挑离上一个最近的那个“分身”，
-    // 这样卷起来时是一条连续的线，而不是横穿整张纸
-    function unwrapCells(list) {
-      var out = [];
-      for (var i = 0; i < list.length; i++) {
-        var c = list[i];
-        if (!i) {
-          out.push({ x: c.x, y: c.y });
-          continue;
-        }
-        var prev = out[i - 1];
-        var bx = c.x;
-        var by = c.y;
-        var dx = Math.abs(bx - prev.x);
-        if (Math.abs(bx + GRID - prev.x) < dx) bx += GRID;
-        if (Math.abs(bx - GRID - prev.x) < dx) bx -= GRID;
-        var dy = Math.abs(by - prev.y);
-        if (Math.abs(by + GRID - prev.y) < dy) by += GRID;
-        if (Math.abs(by - GRID - prev.y) < dy) by -= GRID;
-        out.push({ x: bx, y: by });
-      }
-      return out;
-    }
-
-    // q = 0 还原成原来那条长身子，q = 1 就是九宫格；中间每格都按比例往自己的位置趟
-    function coilRunsAt(q) {
-      var from = digest.p0;
-      var coil = digest.p1;
-      var n = from.length;
-      var m = coil.length;
+    function drawDigest() {
+      if (!digest) return null;
+      var color = zhuColor();
+      var body = digest.body;
+      var n = body.length;
+      var ccx = offset + (digest.cx + 0.5) * cell;
+      var ccy = offset + (digest.cy + 0.5) * cell;
       var pts = [];
+      var wound = Math.min(1, digest.steps / Math.max(1, digest.total));
       for (var i = 0; i < n; i++) {
-        // 目标点按比例摊在螺旋上，用小数在相邻两格之间插值，不然会一坨一坨地顿
-        var af = n > 1 ? (i / (n - 1)) * (m - 1) : 0;
-        var k0 = Math.floor(af);
-        var k1 = Math.min(m - 1, k0 + 1);
-        var f = af - k0;
-        var bx = coil[k0].x + (coil[k1].x - coil[k0].x) * f;
-        var by = coil[k0].y + (coil[k1].y - coil[k0].y) * f;
-        var a = from[i];
-        pts.push({
-          x: offset + (a.x + (bx - a.x) * q + 0.5) * cell,
-          y: offset + (a.y + (by - a.y) * q + 0.5) * cell,
-        });
+        var o = cellOrigin(body[i]);
+        var px = o.x + cell / 2;
+        var py = o.y + cell / 2;
+        // 已经盘到环上的那段：按它是第几圈，把半径往里收一点，一圈套一圈才看得出来
+        if (i <= digest.steps) {
+          var dx = px - ccx;
+          var dy = py - ccy;
+          var len = Math.sqrt(dx * dx + dy * dy);
+          if (len > 0.5) {
+            var lap = Math.floor(i / COIL_LAP);
+            var want = Math.max(COIL_R_MIN, COIL_R_OUT - COIL_R_STEP * lap) * cell;
+            px = ccx + (dx / len) * want;
+            py = ccy + (dy / len) * want;
+          }
+        }
+        pts.push({ x: px, y: py });
       }
+      // 还在外头躺着的尾巴会跟盘好的这团断开，断口处切成两截画
       var runs = [];
       var cur = [];
       var start = 0;
@@ -1429,31 +1457,21 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         cur.push(pts[k]);
       }
       if (cur.length) runs.push({ pts: cur, i0: start, i1: pts.length - 1 });
-      return runs;
-    }
-
-    function drawDigest() {
-      if (!digest) return null;
-      if (!digest.p0) {
-        digest.p0 = unwrapCells(digest.from);
-        digest.p1 = unwrapCells(digest.coil);
-      }
-      var q = easeInOut(Math.min(1, Math.max(0, (nowMs() - digest.t0) / COIL_MS)));
-      var color = zhuColor();
-      var runs = coilRunsAt(q);
-      for (var i = 0; i < runs.length; i++) {
-        drawTrailRun(smoothPoints(runs[i].pts, 1), color, {
-          n: digest.from.length,
-          i0: runs[i].i0,
-          i1: runs[i].i1,
-          headR: 0.62,
-          grow: -0.2 * q,
-          tailPow: 3 - 1.6 * q,
+      for (var r = 0; r < runs.length; r++) {
+        drawTrailRun(smoothPoints(runs[r].pts, 2), color, {
+          n: n,
+          i0: runs[r].i0,
+          i1: runs[r].i1,
+          // 越盘越紧，条子跟着收细，层层之间才留得下缝
+          headR: 0.62 - 0.3 * wound,
+          grow: -0.06 * wound,
+          tailPow: 3 - 1.4 * wound,
+          alphaMul: 0.88,
         });
       }
       var head = runs.length && runs[0].pts.length ? runs[0].pts[0] : null;
       if (head) {
-        drawHead(head, color, -0.2 * q, 1);
+        drawHead(head, color, -0.22 * wound, 1);
         drawEyes(head);
       }
       return head;
@@ -1463,7 +1481,8 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
       if (!cell) return;
       drawGrid();
       drawStones();
-      drawFood(ts);
+      // 消化时身子绕着盘，把小小墨盖住了反而像一团脏墨，先不画
+      if (phase !== 'digest') drawFood(ts);
       if (phase === 'dying') {
         drawDeath(ts);
       } else if (phase === 'digest') {
@@ -1501,7 +1520,11 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
         var now = (window.performance && performance.now) ? performance.now() : Date.now();
         if (now - death.t0 >= DIE_MS) setPhase('dead');
       }
-      if (phase === 'digest' && digest && nowMs() - digest.t0 >= DIGEST_MS) finishDigest();
+      if (phase === 'digest' && digest) {
+        // 绕圈盘身是一小步一小步走的，走完了就在环上歇到时间用完
+        advanceDigest();
+        if (nowMs() - digest.t0 >= DIGEST_MS) finishDigest();
+      }
       draw(ts);
     }
 
@@ -1654,5 +1677,6 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
     resize();
     resetGame();
     window.requestAnimationFrame(loop);
+
   })();
 </script>
