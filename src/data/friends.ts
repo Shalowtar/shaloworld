@@ -15,7 +15,7 @@ export interface Friend {
 
 export const FRIENDS: Friend[] = [
   {
-    name: 'qiongmo',
+    name: 'QiongMo',
     url: 'https://qiongmo0631.github.io/',
     avatar: '/images/friends/qiongmo.jpg',
     note: '一个web同学',
