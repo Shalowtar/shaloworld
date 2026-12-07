@@ -328,6 +328,27 @@ const articleSchema = {
       } catch (e) {}
     })();
 
+    /* ---------- 代码块：滚轮横着走 ---------- */
+    article.querySelectorAll('pre').forEach(function (pre) {
+      pre.addEventListener(
+        'wheel',
+        function (e) {
+          const max = pre.scrollWidth - pre.clientWidth;
+          if (max <= 1) return; /* 没被截断的代码块不接管滚轮 */
+
+          const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+          if (!d) return;
+
+          /* 已经到头了就把滚轮还回页面，别把读者卡在代码块里 */
+          if ((d < 0 && pre.scrollLeft <= 0) || (d > 0 && pre.scrollLeft >= max - 1)) return;
+
+          e.preventDefault();
+          pre.scrollLeft += d;
+        },
+        { passive: false }
+      );
+    });
+
     /* ---------- 代码块复制 ---------- */
     article.querySelectorAll('pre').forEach(function (pre) {
       if (pre.closest('.flag-box')) return;
