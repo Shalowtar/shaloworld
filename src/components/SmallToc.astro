@@ -28,6 +28,7 @@ const { title, groups } = Astro.props;
                 class="toc-h2 toc-group-head has-sub"
                 href={group.href ?? '#'}
                 data-sub={`g-${gi}`}
+                data-cat={group.name}
                 aria-expanded="false"
               >
                 <span class="toc-text">{group.name}</span>
@@ -70,7 +71,7 @@ const { title, groups } = Astro.props;
               </ul>
             </>
           ) : (
-            <a class="toc-h2 toc-group-head" href={group.href ?? '#'}>
+            <a class="toc-h2 toc-group-head" href={group.href ?? '#'} data-cat={group.name}>
               <span class="toc-text">{group.name}</span>
               {group.meta && <span class="toc-count">{group.meta}</span>}
             </a>
@@ -80,6 +81,45 @@ const { title, groups } = Astro.props;
     }
   </ul>
 </aside>
+
+<style>
+  /* 浮层里的大节就是分类名：按分类配色上色，和「目录」页、友链页同一套色板 */
+  .toc .toc-group-head {
+    transition: filter 0.16s ease;
+  }
+  .toc .toc-group-head:hover,
+  .toc .toc-group-head:focus-visible {
+    filter: brightness(0.86);
+  }
+  /* 当前所在分类：只加粗，颜色仍旧留给分类 */
+  .toc .toc-group[data-current='true'] > .toc-group-head {
+    font-weight: 600;
+  }
+  .toc .toc-h2[data-cat="Reverse"] {
+    color: #3f5c8a;
+  }
+  .toc .toc-h2[data-cat="Pwn"] {
+    color: #9a3b28;
+  }
+  .toc .toc-h2[data-cat="Crypto"] {
+    color: #8a6a1f;
+  }
+  .toc .toc-h2[data-cat="Web"] {
+    color: #35544a;
+  }
+  .toc .toc-h2[data-cat="Misc"] {
+    color: #5b3f6b;
+  }
+  .toc .toc-h2[data-cat="IoT"] {
+    color: #2f6070;
+  }
+  .toc .toc-h2[data-cat="C"] {
+    color: #6d4c3d;
+  }
+  .toc .toc-h2[data-cat="汇编"] {
+    color: #6a6530;
+  }
+</style>
 
 <script is:inline>
   (function () {

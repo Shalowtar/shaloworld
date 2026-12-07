@@ -435,9 +435,6 @@ ol {
 .badge[data-cat="汇编"] {
   color: #6a6530;
 }
-.badge[data-cat="密码学"] {
-  color: #5d5470;
-}
 /* 分类词统一配色：面包屑、标签页、目录页、筛选条都沿用同一套；标签保持墨色 */
 .cat-tone[data-cat] {
   color: var(--accent);
@@ -465,9 +462,6 @@ ol {
 }
 .cat-tone[data-cat="汇编"] {
   color: #6a6530;
-}
-.cat-tone[data-cat="密码学"] {
-  color: #5d5470;
 }
 .badge[data-diff="Easy"] {
   color: #35544a;
@@ -743,9 +737,6 @@ body {
 }
 .entry-kicker .k-cat[data-cat="C"] {
   color: #6d4c3d;
-}
-.entry-kicker .k-cat[data-cat="密码学"] {
-  color: #5d5470;
 }
 .entry-kicker .k-sep {
   color: var(--rule);
@@ -2356,10 +2347,10 @@ body {
   border-bottom-color: var(--rule);
 }
 .dir-cat-head:hover .dir-cat-name {
-  color: var(--accent);
+  filter: brightness(0.85);
 }
 .dir-cat-name {
-  transition: color 0.15s;
+  transition: color 0.15s, filter 0.15s;
 }
 .dir-cat-meta {
   margin-left: auto;
