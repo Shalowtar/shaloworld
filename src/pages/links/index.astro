@@ -33,7 +33,7 @@ import { FRIENDS } from '../../data/friends';
                       <img src={friend.avatar} alt={`${friend.name} 的头像`} width="56" height="56" loading="lazy" />
                     </span>
                     <span class="friend-body">
-                      <span class="friend-name">{friend.name}</span>
+                      <span class="friend-name" data-cat={friend.cat}>{friend.name}</span>
                       <span class="friend-note">{friend.note}</span>
                     </span>
                   </a>
@@ -205,11 +205,31 @@ import { FRIENDS } from '../../data/friends';
     font-family: var(--font-mono);
     font-size: 0.92rem;
     letter-spacing: 0.02em;
-    /* 与分类色里的 Web 同色（global.css 的 .badge[data-cat='Web']） */
-    color: #35544a;
+    /* 名字跟着各自的分类色走，和上面的筛选按钮、文章徽章同一套 */
+    color: var(--ink);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .friend-name[data-cat='Web'] {
+    color: #35544a;
+  }
+
+  .friend-name[data-cat='Reverse'] {
+    color: #3f5c8a;
+  }
+
+  .friend-name[data-cat='Pwn'] {
+    color: #9a3b28;
+  }
+
+  .friend-name[data-cat='Crypto'] {
+    color: #8a6a1f;
+  }
+
+  .friend-name[data-cat='Misc'] {
+    color: #5b3f6b;
   }
 
   .friend-note {

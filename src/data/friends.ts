@@ -33,4 +33,11 @@ export const FRIENDS: Friend[] = [
     note: '一个web同学',
     cat: 'Web',
   },
+  {
+    name: 'UtMoon',
+    url: 'https://moonlit-ctf.deed.page/',
+    avatar: '/images/friends/utmoon.jpg',
+    note: '一个Pwn同学',
+    cat: 'Pwn',
+  },
 ];
