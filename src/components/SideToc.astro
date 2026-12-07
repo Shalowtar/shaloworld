@@ -12,6 +12,13 @@ interface Props {
 
 const { headings, title = '本文目录' } = Astro.props;
 const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+/** 按层级折成树：h2 带自己的 h3 子项，目录里就能看出大小节 */
+const tree: { h: Heading; subs: Heading[] }[] = [];
+for (const h of items) {
+  if (h.depth === 2 || tree.length === 0) tree.push({ h, subs: [] });
+  else tree[tree.length - 1].subs.push(h);
+}
 ---
 
 {
@@ -23,9 +30,22 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
       </div>
       <ol class="side-toc-list">
         <span class="side-toc-rail" data-toc-rail aria-hidden="true"></span>
-        {items.map((h) => (
-          <li class:list={['side-toc-item', h.depth === 3 && 'is-sub']}>
-            <a href={`#${h.slug}`}>{h.text}</a>
+        {tree.map((node) => (
+          <li class="side-toc-item">
+            <a class="is-lv2" href={`#${node.h.slug}`}>
+              {node.h.text}
+            </a>
+            {node.subs.length > 0 && (
+              <ul class="side-toc-sub">
+                {node.subs.map((s) => (
+                  <li class="side-toc-subitem">
+                    <a class="is-lv3" href={`#${s.slug}`}>
+                      {s.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ol>
@@ -98,12 +118,57 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
     transition: height 0.14s linear;
   }
 
-  .side-toc-item a {
+  /* ---------- 一级：小节，墨点起头 ---------- */
+  .side-toc-item > a {
     position: relative;
     display: block;
-    padding: 5px 0 5px 16px;
+    padding: 6px 0 6px 16px;
     font-family: var(--font-ui);
-    font-size: 0.78rem;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    text-decoration: none;
+    transition: color 0.16s ease;
+  }
+
+  .side-toc-item > a::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 3px;
+    height: 3px;
+    background: var(--ink-soft);
+    transform: translate(-50%, -50%);
+    transition:
+      height 0.18s ease,
+      width 0.18s ease,
+      background-color 0.18s ease;
+  }
+
+  .side-toc-item + .side-toc-item {
+    margin-top: 3px;
+  }
+
+  .side-toc-item > a:hover {
+    color: var(--ink-strong);
+  }
+
+  /* ---------- 二级：小节下的子目，缩进一格、另起一道细骨架 ---------- */
+  .side-toc-sub {
+    margin: 2px 0 7px 12px;
+    padding: 0 0 0 12px;
+    list-style: none;
+    border-left: 1px solid var(--rule);
+  }
+
+  .side-toc-subitem a {
+    position: relative;
+    display: block;
+    padding: 4px 0 4px 13px;
+    font-family: var(--font-ui);
+    font-size: 0.73rem;
     line-height: 1.5;
     letter-spacing: 0.01em;
     color: var(--ink-soft);
@@ -111,12 +176,12 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
     transition: color 0.16s ease;
   }
 
-  .side-toc-item a::before {
+  .side-toc-subitem a::before {
     content: '';
     position: absolute;
     top: 50%;
     left: -1px;
-    width: 7px;
+    width: 6px;
     height: 1px;
     background: var(--rule);
     transform: translateY(-50%);
@@ -126,31 +191,29 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
       background-color 0.18s ease;
   }
 
-  .side-toc-item a:hover {
+  .side-toc-subitem a:hover {
     color: var(--ink);
   }
 
-  .side-toc-item a:hover::before {
+  .side-toc-subitem a:hover::before {
     background: var(--ink-soft);
   }
 
-  .side-toc-item.is-sub a {
-    padding-left: 30px;
-    font-size: 0.74rem;
-  }
-
-  .side-toc-item.is-sub a::before {
-    width: 5px;
-  }
-
-  /* 当前小节：那一小笔换成一道朱色墨线，代替箭头 */
-  .side-toc-item a.is-active {
+  /* ---------- 当前小节：那一笔换成一道朱色墨线 ---------- */
+  .side-toc-item > a.is-active,
+  .side-toc-subitem a.is-active {
     color: var(--ink-strong);
   }
 
-  .side-toc-item a.is-active::before {
+  .side-toc-item > a.is-active::before {
     width: 2px;
-    height: 1.05em;
+    height: 1.15em;
+    background: var(--accent);
+  }
+
+  .side-toc-subitem a.is-active::before {
+    width: 2px;
+    height: 1.1em;
     background: var(--accent);
   }
 
@@ -194,14 +257,9 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
     function layout() {
       if (!list) return;
       listH = list.offsetHeight;
-      centers = Array.prototype.slice
-        .call(list.children)
-        .filter(function (el) {
-          return el.tagName === 'LI';
-        })
-        .map(function (li) {
-          return li.offsetTop + li.offsetHeight / 2;
-        });
+      centers = links.map(function (a) {
+        return a.offsetTop + a.offsetHeight / 2;
+      });
     }
 
     function docTop(el) {
