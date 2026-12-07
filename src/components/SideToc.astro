@@ -22,6 +22,7 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
         <span class="side-toc-count">{String(items.length).padStart(2, '0')}</span>
       </div>
       <ol class="side-toc-list">
+        <span class="side-toc-rail" data-toc-rail aria-hidden="true"></span>
         {items.map((h) => (
           <li class:list={['side-toc-item', h.depth === 3 && 'is-sub']}>
             <a href={`#${h.slug}`}>{h.text}</a>
@@ -77,10 +78,24 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
   /* 一道发丝竖线做骨架，每条索引从线里横出一小笔 */
   .side-toc-list {
+    position: relative;
     margin: 12px 0 0;
     padding: 0;
     list-style: none;
     border-left: 1px solid var(--rule-soft);
+  }
+
+  /* 沿骨架往下走的朱色墨线：读到哪儿，线画到哪儿 */
+  .side-toc-rail {
+    position: absolute;
+    top: 0;
+    left: -1px;
+    width: 2px;
+    height: 0;
+    min-height: 2px;
+    background: var(--accent);
+    pointer-events: none;
+    transition: height 0.14s linear;
   }
 
   .side-toc-item a {
@@ -169,21 +184,88 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
       .filter(Boolean);
     if (!targets.length) return;
 
+    const rail = nav.querySelector('[data-toc-rail]');
+    const list = nav.querySelector('.side-toc-list');
+    const article = document.getElementById('article');
+
+    /** 每个条目中线在列表坐标系里的位置，用来算墨线画到哪 */
+    let centers = [];
+    let listH = 0;
+    function layout() {
+      if (!list) return;
+      listH = list.offsetHeight;
+      centers = Array.prototype.slice
+        .call(list.children)
+        .filter(function (el) {
+          return el.tagName === 'LI';
+        })
+        .map(function (li) {
+          return li.offsetTop + li.offsetHeight / 2;
+        });
+    }
+
+    function docTop(el) {
+      return el.getBoundingClientRect().top + window.scrollY;
+    }
+
+    const clamp = function (v, a, b) {
+      return v < a ? a : v > b ? b : v;
+    };
+
     let ticking = false;
 
     function mark() {
       ticking = false;
-      let current = targets[0];
       const line = (header ? header.getBoundingClientRect().height : 96) + 40;
-      targets.forEach(function (t) {
-        if (t.el.getBoundingClientRect().top <= line) current = t;
+      const scrolled = window.scrollY + line;
+
+      let idx = -1;
+      targets.forEach(function (t, i) {
+        if (docTop(t.el) <= scrolled) idx = i;
       });
-      if (!current) return;
-      links.forEach(function (a) {
-        a.classList.toggle('is-active', a === current.link);
+
+      targets.forEach(function (t, i) {
+        t.link.classList.toggle('is-active', i === idx);
       });
+
+      if (!rail || !centers.length) return;
+
+      /* 墨线长度：跨过一个小节就长到下一条，节内按滚动比例推进 */
+      let y = 0;
+      if (idx < 0) {
+        const first = docTop(targets[0].el);
+        const start = article ? docTop(article) : first - 600;
+        const p = clamp((scrolled - start) / Math.max(1, first - start), 0, 1);
+        y = centers[0] * p;
+      } else {
+        const start = docTop(targets[idx].el);
+        const end =
+          idx + 1 < targets.length
+            ? docTop(targets[idx + 1].el)
+            : article
+              ? docTop(article) + article.offsetHeight - window.innerHeight
+              : start + 1;
+        const p = clamp((scrolled - start) / Math.max(1, end - start), 0, 1);
+        const from = centers[idx];
+        const to = idx + 1 < centers.length ? centers[idx + 1] : listH;
+        y = from + (to - from) * p;
+      }
+
+      rail.style.height = Math.max(2, Math.min(y, listH)) + 'px';
     }
 
+    layout();
+    mark();
+    window.addEventListener('load', function () {
+      layout();
+      mark();
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        layout();
+        mark();
+      });
+    }
     window.addEventListener(
       'scroll',
       function () {
@@ -193,7 +275,9 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
       },
       { passive: true }
     );
-    window.addEventListener('resize', mark);
-    mark();
+    window.addEventListener('resize', function () {
+      layout();
+      mark();
+    });
   })();
 </script>
