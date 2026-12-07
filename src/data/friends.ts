@@ -23,14 +23,14 @@ export const FRIENDS: Friend[] = [
     name: 'QiongMo',
     url: 'https://qiongmo0631.github.io/',
     avatar: '/images/friends/qiongmo.jpg',
-    note: '一个web同学',
+    note: '一个Web同学',
     cat: 'Web',
   },
   {
     name: 'TheGolden',
     url: 'https://the-g0lden.top',
     avatar: '/images/friends/thegolden.jpg',
-    note: '一个web同学',
+    note: '一个Web同学',
     cat: 'Web',
   },
   {
