@@ -412,13 +412,13 @@ ol {
   color: var(--accent);
 }
 .badge[data-cat="Reverse"] {
-  color: #3f5c8a;
+  color: #2b4373;
 }
 .badge[data-cat="Pwn"] {
   color: #9a3b28;
 }
 .badge[data-cat="Crypto"] {
-  color: #8a6a1f;
+  color: #6b3f92;
 }
 .badge[data-cat="Web"] {
   color: #35544a;
@@ -440,13 +440,13 @@ ol {
   color: var(--accent);
 }
 .cat-tone[data-cat="Reverse"] {
-  color: #3f5c8a;
+  color: #2b4373;
 }
 .cat-tone[data-cat="Pwn"] {
   color: #9a3b28;
 }
 .cat-tone[data-cat="Crypto"] {
-  color: #8a6a1f;
+  color: #6b3f92;
 }
 .cat-tone[data-cat="Web"] {
   color: #35544a;
@@ -718,13 +718,13 @@ body {
   color: var(--accent);
 }
 .entry-kicker .k-cat[data-cat="Reverse"] {
-  color: #3f5c8a;
+  color: #2b4373;
 }
 .entry-kicker .k-cat[data-cat="Pwn"] {
   color: #9a3b28;
 }
 .entry-kicker .k-cat[data-cat="Crypto"] {
-  color: #8a6a1f;
+  color: #6b3f92;
 }
 .entry-kicker .k-cat[data-cat="Web"] {
   color: #35544a;
