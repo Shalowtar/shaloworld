@@ -9,9 +9,12 @@ import { FRIENDS } from '../../data/friends';
     <section class="article-top">
       <Breadcrumb segments={[{ label: 'links' }]} />
       <h1>友链</h1>
-      <div class="article-meta">
-        <span>{FRIENDS.length > 0 ? `共 ${FRIENDS.length} 位` : '还没有人'}</span>
-        <span>换友链写信给我</span>
+      <div class="article-meta links-cats">
+        <span class="badge" data-cat="Web">Web</span>
+        <span class="badge" data-cat="Reverse">Reverse</span>
+        <span class="badge" data-cat="Pwn">Pwn</span>
+        <span class="badge" data-cat="Crypto">Crypto</span>
+        <span class="badge" data-cat="Misc">Misc</span>
       </div>
     </section>
 
@@ -129,7 +132,8 @@ import { FRIENDS } from '../../data/friends';
     font-family: var(--font-mono);
     font-size: 0.92rem;
     letter-spacing: 0.02em;
-    color: var(--ink);
+    /* 与分类色里的 Web 同色（global.css 的 .badge[data-cat='Web']） */
+    color: #35544a;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
