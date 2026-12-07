@@ -1,7 +1,7 @@
 ---
 title: '汇编学习 · 数组'
 summary: '用 GCC -O0 汇编观察数组求和：首地址、元素宽度 4、循环变量在栈上的读写，以及自己翻译时 printf 丢掉返回值的问题。'
-category: 汇编
+category: Asm
 subcategories: []
 tags: ['汇编', '数组']
 publishedAt: 2026-11-27T17:55:00+08:00

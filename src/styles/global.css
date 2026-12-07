@@ -432,7 +432,7 @@ ol {
 .badge[data-cat="C"] {
   color: #6d4c3d;
 }
-.badge[data-cat="汇编"] {
+.badge[data-cat="Asm"] {
   color: #6a6530;
 }
 /* 分类词统一配色：面包屑、标签页、目录页、筛选条都沿用同一套；标签保持墨色 */
@@ -460,7 +460,7 @@ ol {
 .cat-tone[data-cat="C"] {
   color: #6d4c3d;
 }
-.cat-tone[data-cat="汇编"] {
+.cat-tone[data-cat="Asm"] {
   color: #6a6530;
 }
 .badge[data-diff="Easy"] {
@@ -737,6 +737,9 @@ body {
 }
 .entry-kicker .k-cat[data-cat="C"] {
   color: #6d4c3d;
+}
+.entry-kicker .k-cat[data-cat="Asm"] {
+  color: #6a6530;
 }
 .entry-kicker .k-sep {
   color: var(--rule);

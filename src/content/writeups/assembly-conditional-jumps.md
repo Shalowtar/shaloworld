@@ -1,7 +1,7 @@
 ---
 title: '汇编学习 · 条件跳转'
 summary: '用一段 GCC 汇编练习条件跳转：分清 jle、jge、je 的方向与分支合并，修正自己翻译时漏掉的跳转和 printf 换行。'
-category: 汇编
+category: Asm
 subcategories: []
 tags: ['汇编', '条件跳转']
 publishedAt: 2026-11-26T23:41:00+08:00

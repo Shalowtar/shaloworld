@@ -28,8 +28,8 @@ export const SITE = {
   ],
 };
 
-/** 分类配色（与 global.css 中的 [data-cat] 对应）；C 用来放纯 C 语言练习，汇编用来放汇编语言学习，密码学原理练习统一归到 Crypto */
-export const CATEGORIES = ['Reverse', 'Pwn', 'Crypto', 'Web', 'Misc', 'IoT', 'C', '汇编'] as const;
+/** 分类配色（与 global.css 中的 [data-cat] 对应）；C 用来放纯 C 语言练习，Asm 用来放汇编语言学习，密码学原理练习统一归到 Crypto */
+export const CATEGORIES = ['Reverse', 'Pwn', 'Crypto', 'Web', 'Misc', 'IoT', 'C', 'Asm'] as const;
 export const DIFFICULTIES = ['Easy', 'Medium', 'Hard', 'Insane'] as const;
 
 /** 目录页二级分类的显示顺序；没有列出的按时间排 */
