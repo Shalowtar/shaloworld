@@ -3,7 +3,7 @@ title: '一些花指令的学习'
 summary: '自己攒的五个花指令小样：跳回自己的死循环、push/retn 伪调用、夹在条件跳转里的脏字节、jmp rax 藏起来的循环、以及状态机平坦化，逐个在 IDA 里还原。'
 category: Reverse
 subcategories: ['其他']
-tags: ['逆向', '花指令', 'IDA']
+tags: ['逆向', '花指令']
 tools: ['IDA']
 publishedAt: 2026-12-06T10:30:00+08:00
 ---
