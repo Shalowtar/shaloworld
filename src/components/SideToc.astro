@@ -1,0 +1,199 @@
+---
+interface Heading {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface Props {
+  headings: Heading[];
+  title?: string;
+}
+
+const { headings, title = '本文目录' } = Astro.props;
+const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{
+  items.length > 1 && (
+    <nav class="side-toc" aria-label={title} data-side-toc>
+      <div class="side-toc-head">
+        <span class="side-toc-title">{title}</span>
+        <span class="side-toc-count">{String(items.length).padStart(2, '0')}</span>
+      </div>
+      <ol class="side-toc-list">
+        {items.map((h) => (
+          <li class:list={['side-toc-item', h.depth === 3 && 'is-sub']}>
+            <a href={`#${h.slug}`}>{h.text}</a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+<style>
+  .side-toc {
+    position: sticky;
+    top: var(--side-toc-top, 132px);
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    max-height: calc(100vh - var(--side-toc-top, 132px) - 48px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
+  }
+
+  .side-toc::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .side-toc::-webkit-scrollbar-thumb {
+    background: var(--rule);
+  }
+
+  .side-toc-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--font-ui);
+    font-size: 0.68rem;
+    letter-spacing: 0.22em;
+    color: var(--ink-soft);
+  }
+
+  .side-toc-count {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    color: var(--rule);
+  }
+
+  /* 一道发丝竖线做骨架，每条索引从线里横出一小笔 */
+  .side-toc-list {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    border-left: 1px solid var(--rule-soft);
+  }
+
+  .side-toc-item a {
+    position: relative;
+    display: block;
+    padding: 5px 0 5px 16px;
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition: color 0.16s ease;
+  }
+
+  .side-toc-item a::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -1px;
+    width: 7px;
+    height: 1px;
+    background: var(--rule);
+    transform: translateY(-50%);
+    transition:
+      height 0.18s ease,
+      width 0.18s ease,
+      background-color 0.18s ease;
+  }
+
+  .side-toc-item a:hover {
+    color: var(--ink);
+  }
+
+  .side-toc-item a:hover::before {
+    background: var(--ink-soft);
+  }
+
+  .side-toc-item.is-sub a {
+    padding-left: 30px;
+    font-size: 0.74rem;
+  }
+
+  .side-toc-item.is-sub a::before {
+    width: 5px;
+  }
+
+  /* 当前小节：那一小笔换成一道朱色墨线，代替箭头 */
+  .side-toc-item a.is-active {
+    color: var(--ink-strong);
+  }
+
+  .side-toc-item a.is-active::before {
+    width: 2px;
+    height: 1.05em;
+    background: var(--accent);
+  }
+
+  @media (max-width: 1024px) {
+    .side-toc {
+      display: none;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const nav = document.querySelector('[data-side-toc]');
+    if (!nav) return;
+
+    const header = document.querySelector('.site-header');
+
+    function measure() {
+      const h = header ? header.getBoundingClientRect().height : 96;
+      nav.style.setProperty('--side-toc-top', Math.round(h + 32) + 'px');
+    }
+    measure();
+    window.addEventListener('resize', measure);
+
+    const links = Array.prototype.slice.call(nav.querySelectorAll('a'));
+    const targets = links
+      .map(function (a) {
+        const el = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+        return el ? { link: a, el: el } : null;
+      })
+      .filter(Boolean);
+    if (!targets.length) return;
+
+    let ticking = false;
+
+    function mark() {
+      ticking = false;
+      let current = targets[0];
+      const line = (header ? header.getBoundingClientRect().height : 96) + 40;
+      targets.forEach(function (t) {
+        if (t.el.getBoundingClientRect().top <= line) current = t;
+      });
+      if (!current) return;
+      links.forEach(function (a) {
+        a.classList.toggle('is-active', a === current.link);
+      });
+    }
+
+    window.addEventListener(
+      'scroll',
+      function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(mark);
+      },
+      { passive: true }
+    );
+    window.addEventListener('resize', mark);
+    mark();
+  })();
+</script>

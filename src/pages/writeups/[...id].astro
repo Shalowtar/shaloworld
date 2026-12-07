@@ -2,6 +2,7 @@
 import Breadcrumb from '../../components/Breadcrumb.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SmallToc from '../../components/SmallToc.astro';
+import SideToc from '../../components/SideToc.astro';
 import { getCollection, render } from 'astro:content';
 import { CATEGORIES, SITE } from '../../consts';
 import {
@@ -117,8 +118,8 @@ const articleSchema = {
 
 <BaseLayout title={data.title} description={description} type="article" publishedAt={data.publishedAt}>
   <script slot="head" type="application/ld+json" set:html={jsonLd(articleSchema)} />
-  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
   <div class="wrap reading-page">
+    <div class="reading-shell">
     <section class="article-top">
       <Breadcrumb segments={crumbs} />
 
@@ -160,8 +161,7 @@ const articleSchema = {
       </div>
     </section>
 
-    <div class="article-grid">
-      <article class="prose" id="article">
+    <article class="prose" id="article">
         <Content />
 
         {
@@ -182,12 +182,12 @@ const articleSchema = {
         }
       </article>
 
-      {
-        tocGroups.length > 0 && (
-          <SmallToc title="文章目录" groups={tocGroups} />
-        )
-      }
+      <SideToc headings={headings} />
     </div>
+
+    {
+      tocGroups.length > 0 && <SmallToc title="文章目录" groups={tocGroups} />
+    }
 
     {
       (prev || next) && (
@@ -240,6 +240,37 @@ const articleSchema = {
     </p>
   </div>
 </BaseLayout>
+
+<style>
+  /* 正文左移，跟「目录」等内页同一条左基线；右侧空出来的位置放本篇索引 */
+  .reading-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 232px;
+    column-gap: 56px;
+    align-items: start;
+  }
+
+  .reading-shell > .article-top {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .reading-shell > .prose {
+    grid-column: 1;
+    grid-row: 2;
+    padding-top: 40px;
+  }
+
+  @media (max-width: 1024px) {
+    .reading-shell {
+      display: block;
+    }
+
+    .reading-shell > .prose {
+      padding-top: 32px;
+    }
+  }
+</style>
 
 <script is:inline>
   (function () {
@@ -387,19 +418,6 @@ const articleSchema = {
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') lightbox.classList.remove('is-open');
     });
-
-    /* ---------- 阅读进度条 ---------- */
-    const bar = document.getElementById('reading-progress');
-    if (bar) {
-      const update = function () {
-        const el = document.documentElement;
-        const max = el.scrollHeight - el.clientHeight;
-        bar.style.width = (max > 0 ? (el.scrollTop / max) * 100 : 0) + '%';
-      };
-      window.addEventListener('scroll', update, { passive: true });
-      window.addEventListener('resize', update);
-      update();
-    }
 
     /* ---------- 分享：点击即复制本文链接 ---------- */
     const share = document.getElementById('share-btn');

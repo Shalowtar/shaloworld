@@ -1070,10 +1070,6 @@ body {
 .page-main {
   min-width: 0;
 }
-/* 文章页不再留侧栏，正文按原来的阅读宽度居中 */
-.reading-page {
-  max-width: 860px;
-}
 
 /* ---------- 目录：点页头「目录」打开的小浮层 ---------- */
 .toc {
@@ -1478,7 +1474,7 @@ body {
   text-align: justify;
 }
 /* 首词点题：第一段的第一个词标红、略放大，不再做整字下沉 */
-.article-grid .prose > p:first-of-type .lede-word {
+.prose > p:first-of-type .lede-word {
   font-family: var(--font-display);
   font-size: 1.26em;
   letter-spacing: 0.01em;
@@ -2175,17 +2171,6 @@ body {
   border: 1px solid var(--rule);
 }
 
-/* ---------- 阅读进度条 ---------- */
-.reading-progress {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 60;
-  width: 0;
-  height: 2px;
-  background: var(--accent);
-}
-
 /* ---------- 分享：点击复制本文链接 ---------- */
 .share-btn {
   display: inline-flex;
@@ -2539,10 +2524,10 @@ body {
   .ink-hover,
   .ink-rest,
   .toc,
+  .side-toc,
   .pager,
   .share-btn,
   .copy-btn,
-  .reading-progress,
   .intro,
   .search-hint {
     display: none !important;
@@ -2555,7 +2540,8 @@ body {
     max-width: none;
     padding: 0;
   }
-  .article-grid {
+  .article-grid,
+  .reading-shell {
     display: block;
     padding-top: 0;
   }
