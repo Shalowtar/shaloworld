@@ -24,6 +24,7 @@ export const SITE = {
     { label: '文章', href: '/writeups/' },
     { label: '游戏', href: '/game/' },
     { label: '关于', href: '/about/' },
+    { label: '友链', href: '/links/' },
   ],
 };
 
