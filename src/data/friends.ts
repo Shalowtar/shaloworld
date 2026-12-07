@@ -20,4 +20,10 @@ export const FRIENDS: Friend[] = [
     avatar: '/images/friends/qiongmo.jpg',
     note: '一个web同学',
   },
+  {
+    name: 'TheGolden',
+    url: 'https://the-g0lden.top',
+    avatar: '/images/friends/thegolden.jpg',
+    note: '一个web同学',
+  },
 ];
