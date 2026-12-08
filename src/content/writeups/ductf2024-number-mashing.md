@@ -2,7 +2,7 @@
 title: 'DUCTF2024 · number-mashing'
 summary: 'DUCTF2024 的入门题，考 C 语言的有符号与无符号边界：让 v4 / v5[0] == v4 成立，输入 -2147483648 -1，靠 INT_MIN / -1 的溢出回到 INT_MIN 拿到 flag。'
 category: Reverse
-subcategories: ['DUCTF2024']
+subcategories: ['其他']
 event: DUCTF2024
 tags: ['逆向', 'DUCTF2024', '整数溢出']
 tools: ['IDA']

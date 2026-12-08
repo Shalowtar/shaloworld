@@ -2,7 +2,7 @@
 title: 'b01lersCTF2022 · TM'
 summary: 'b01lersCTF2022 的 TM：状态机题，先读 sub_1396 建出来的状态表，再顺着 v6 的跳转和函数指针把输入走一遍，密文 ^0x45 后按奇偶回退，还原出 bctf{tur1ng_m4_C_1n3}。'
 category: Reverse
-subcategories: ['b01lersCTF2022']
+subcategories: ['其他']
 event: b01lersCTF2022
 tags: ['逆向', 'b01lersCTF2022', '状态机']
 tools: ['IDA']

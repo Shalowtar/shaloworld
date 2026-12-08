@@ -32,8 +32,8 @@ export const SITE = {
 export const CATEGORIES = ['Reverse', 'Pwn', 'Crypto', 'Web', 'Misc', 'IoT', 'C', 'Asm'] as const;
 export const DIFFICULTIES = ['Easy', 'Medium', 'Hard', 'Insane'] as const;
 
-/** 目录页二级分类的显示顺序；没有列出的按时间排 */
+/** 目录页二级分类的显示顺序；没有列出的按时间排。只有单篇文章的赛事不再单列，统一并进「其他」 */
 export const SUBCATEGORY_ORDER: Record<string, string[]> = {
-  Reverse: ['SparkCTF2026', 'R3CTF2025', 'DUCTF2024', '其他', '学习周报'],
+  Reverse: ['SparkCTF2026', '其他', '学习周报'],
   C: ['学习', '练习'],
 };
