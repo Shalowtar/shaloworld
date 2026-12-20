@@ -1,4 +1,6 @@
 import { defineConfig } from 'astro/config';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
 import remarkFlagBlock from './src/utils/remark-flag.mjs';
 
 export default defineConfig({
@@ -9,6 +11,7 @@ export default defineConfig({
       theme: 'github-light',
       wrap: true,
     },
-    remarkPlugins: [remarkFlagBlock],
+    remarkPlugins: [remarkFlagBlock, remarkMath],
+    rehypePlugins: [rehypeKatex],
   },
 });
