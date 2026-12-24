@@ -1,5 +1,5 @@
 ---
-title: 'PRNG-LCG'
+title: 'PRNG--LCG'
 summary: '两题 PRNG/LCG：直接给 a、b、n 的反推，和只给模数加连续输出时先解 a 再解 b、以及隔位输出时用 a² 反推的写法。'
 category: Crypto
 tags: ['密码学', 'LCG', 'PRNG', 'Python']

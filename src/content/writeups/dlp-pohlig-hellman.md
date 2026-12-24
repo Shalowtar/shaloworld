@@ -1,5 +1,5 @@
 ---
-title: 'DLP · Pohlig-Hellman'
+title: 'DLP--Pohlig-Hellman'
 summary: '把 DLP 与 ElGamal 的构造走了一遍，再用 p-1 光滑这一漏洞：先验证 g 是生成元、分解 p-1，最后离散对数直接解出明文。'
 category: Crypto
 tags: ['密码学', 'DLP', 'Pohlig-Hellman', 'Python']
