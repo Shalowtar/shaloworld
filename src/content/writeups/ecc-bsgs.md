@@ -1,6 +1,6 @@
 ---
 title: 'ECC--BSGS'
-summary: 'ECC 的点加法、ElGamal 式加密和六个攻击面梳理，接着用区间 BSGS 打 SparkCTF week3 的 easy_ecc：私钥只有 30 位。'
+summary: 'ECC 的点加法、ElGamal 式加密和六个攻击面梳理，再用区间 BSGS 打一道私钥只有 30 位的题。'
 category: Crypto
 tags: ['密码学', 'ECC', 'BSGS', 'SageMath']
 tools: ['SageMath', 'Python']
