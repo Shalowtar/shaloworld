@@ -2,7 +2,7 @@
 title: 'ECC--BSGS'
 summary: 'ECC 的点加法、ElGamal 式加密和六个攻击面梳理，再用区间 BSGS 打一道私钥只有 30 位的题。'
 category: Crypto
-tags: ['密码学', 'ECC', 'BSGS', 'SageMath']
+tags: ['密码学', 'ECC', 'BSGS']
 tools: ['SageMath', 'Python']
 publishedAt: 2026-12-24T11:55:00+08:00
 ---
