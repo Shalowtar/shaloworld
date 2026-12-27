@@ -2,7 +2,7 @@
 title: 'SparkCTF week5 · 未选择的路'
 summary: '静态分析解出账号、动态调试拿到 license，再看 TracerPid 反调试怎么切出两条不同的 flag。'
 category: Reverse
-subcategories: ['SparkCTF2026']
+subcategories: ['SparkCTF2026', 'week5']
 event: SparkCTF2026
 tags: ['逆向', '反调试']
 tools: ['IDA']

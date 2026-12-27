@@ -2,7 +2,7 @@
 title: 'SparkCTF week5 · 匿名'
 summary: '一道 lambda 演算的逆向：church/apply/unchurch 交叉递归理不动，最后只看读写行为把它当黑盒，采样建表反推出 f(x)=2x+3。'
 category: Reverse
-subcategories: ['SparkCTF2026']
+subcategories: ['SparkCTF2026', 'week5']
 event: SparkCTF2026
 tags: ['逆向', 'lambda']
 tools: ['IDA']
