@@ -1,6 +1,6 @@
 ---
 title: 第七周周报
-summary: '这周就两道 SparkCTF week5：静态分析卡到看不懂，动调反而顺，结论是静态啃不动就先上动态。'
+summary: ''
 category: Reverse
 subcategories: ['学习周报']
 tags: ['逆向']

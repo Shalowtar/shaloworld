@@ -34,7 +34,7 @@ const href = `/writeups/${post.id}/`;
       }
     </div>
     <h3>{title}</h3>
-    {showSummary && <p>{summary}</p>}
+    {showSummary && summary && <p>{summary}</p>}
   </a>
   <aside class="entry-side">
     <time datetime={publishedAt.toISOString()}>{formatDate(publishedAt)}</time>
